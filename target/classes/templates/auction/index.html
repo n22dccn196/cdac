@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Đấu giá trực tuyến</title>
+
+    <style>
+        ul>li {
+            margin-right: 25px;
+            cursor: pointer
+        }
+
+        li.active {
+            border-bottom: 3px solid silver;
+        }
+
+        .item-photo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-right: 1px solid #f6f6f6;
+        }
+
+        .menu-items {
+            list-style-type: none;
+            font-size: 11px;
+            display: inline-flex;
+            margin-bottom: 0;
+            margin-top: 20px
+        }
+
+        .btn-success {
+            width: 100%;
+            border-radius: 0;
+        }
+
+        .section {
+            width: 100%;
+            margin-left: -15px;
+            padding: 2px;
+            padding-left: 15px;
+            padding-right: 15px;
+            background: #f8f9f9
+        }
+
+        .title-price {
+            margin-top: 30px;
+            margin-bottom: 0;
+            color: black
+        }
+
+        .title-attr {
+            margin-top: 0;
+            margin-bottom: 0;
+            color: black;
+        }
+
+        .btn-minus {
+            cursor: pointer;
+            font-size: 7px;
+            display: flex;
+            align-items: center;
+            padding: 5px;
+            padding-left: 10px;
+            padding-right: 10px;
+            border: 1px solid gray;
+            border-radius: 2px;
+            border-right: 0;
+        }
+
+        .btn-plus {
+            cursor: pointer;
+            font-size: 7px;
+            display: flex;
+            align-items: center;
+            padding: 5px;
+            padding-left: 10px;
+            padding-right: 10px;
+            border: 1px solid gray;
+            border-radius: 2px;
+            border-left: 0;
+        }
+
+        div.section>div {
+            width: 100%;
+            display: inline-flex;
+        }
+
+        div.section>div>input {
+            margin: 0;
+            padding-left: 5px;
+            font-size: 10px;
+            padding-right: 5px;
+            max-width: 18%;
+            text-align: center;
+        }
+
+        .attr,
+        .attr2 {
+            cursor: pointer;
+            margin-right: 5px;
+            height: 20px;
+            font-size: 10px;
+            padding: 2px;
+            border: 1px solid gray;
+            border-radius: 2px;
+        }
+
+        .attr.active,
+        .attr2.active {
+            border: 1px solid orange;
+        }
+
+        /* Force hide payment button for non-winners */
+        #payment_button_container.force-hidden {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            height: 0 !important;
+            overflow: hidden !important;
+        }
+
+        @media (max-width: 426px) {
+            .container {
+                margin-top: 0px !important;
+            }
+
+            .container>.row {
+                padding: 0 !important;
+            }
+
+            .container>.row>.col-xs-12.col-sm-5 {
+                padding-right: 0;
+            }
+
+            .container>.row>.col-xs-12.col-sm-9>div>p {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+
+            .container>.row>.col-xs-12.col-sm-9>div>ul {
+                padding-left: 10px !important;
+
+            }
+
+            .section {
+                width: 104%;
+            }
+
+            .menu-items {
+                padding-left: 0;
+            }
+        }
+    </style>
+
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <div th:if="${_csrf}">
+        <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+    </div>
+</head>
+
+<body>
+    <!-- Hidden data container để JavaScript sử dụng -->
+    <div id="auction-data" th:data-product-id="${product.id}" th:data-end-time="${auctionEndTimeMillis}"
+        th:data-current-user="${currentUser != null ? currentUser.id : ''}"
+        th:data-current-user-name="${currentUser != null ? currentUser.name : ''}"
+        th:data-seller-id="${product.seller.id}" style="display: none;">
+    </div>
+
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/navbar :: navbar" role="navbar"></div>
+
+        <div class="main-content">
+            <!-- VIEW CHO ROLE_CLIENT (Client đã đăng nhập) -->
+            <div class="section__content section__content--p30" sec:authorize="hasRole('ROLE_CLIENT')">
+                <div class="row col-md-11" style="margin:auto">
+                    <div class="col-lg-8">
+                        <h2 class="title-1 m-b-25">Tài sản đấu giá</h2>
+                        <th:block th:each="product: ${product}">
+                            <div class="card">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="col-md-4">
+                                            <img style="width: 300px; height: 200px;"
+                                                th:src="'/static/uploads/'+ ${product.image}"
+                                                class="card-img-top mt-5 my-img" alt="Card image cap">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4" style="padding: 30px;">
+                                        <h4 class="card-title mb-3" id="nameProduct" th:text="${product.name}"></h4>
+                                        <p class="card-text" style="font-weight: bolder;" id="priceProduct"> Giá khởi
+                                            điểm:
+                                            <span
+                                                th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')}"
+                                                class="money"></span>
+                                        </p>
+                                        <p class="card-text" id="bidProduct">Bước giá tối thiểu:
+                                            <span id="product_gap"
+                                                th:text="${#numbers.formatDecimal(product.gap, 0, 'COMMA', 0, 'POINT')}"
+                                                class="money"></span>
+                                        </p>
+                                        <p class="card-text" id="sellerProduct">
+                                            Phân loại: <span id="category_name" th:text="${product.category}"></span>
+                                        </p>
+                                        <p class="card-text" id="sellerProduct">
+                                            Người bán: <span id="seller_name" th:text="${product.seller.name}"></span>
+                                        </p>
+                                        <p class="card-text" id="statusProduct">
+                                            Tình trạng: <span class="auction-status" th:text="${product.status}"></span>
+                                        </p>
+                                        <p class="card-text" id="endTimeProduct" th:if="${auctionEndTime != null}">
+                                            Kết thúc đấu giá: <span id="auction_end_time" th:text="${auctionEndTime}"
+                                                style="font-weight: bold; color: #e74c3c;"></span>
+                                        </p>
+                                        <!-- Countdown timer -->
+                                        <p class="card-text">
+                                            Thời gian còn lại: <span id="countdown_timer"
+                                                style="font-weight: bold; color: #27ae60;"></span>
+                                        </p>
+
+                                        <!-- Winner notification for current user (winner) -->
+                                        <div id="winner_notification" style="display: none;"
+                                            class="alert alert-success mt-3" th:if="${product.status} == 'SOLD'">
+                                            <h5><i class="fas fa-trophy"></i> Chúc mừng!</h5>
+                                            <p class="mb-2">Bạn đã đấu giá thành công với giá <strong
+                                                    id="winning_price"></strong> VNĐ</p>
+                                            <p class="mb-0">Hãy thanh toán để hoàn tất giao dịch</p>
+                                        </div>
+
+                                        <!-- Winner notification for others (non-winner) -->
+                                        <div id="auction_result_notification" style="display: none;"
+                                            class="alert alert-info mt-3" th:if="${product.status} == 'SOLD'">
+                                            <h5><i class="fas fa-gavel"></i> Đấu giá đã kết thúc!</h5>
+                                            <p class="mb-2">Người thắng: <strong id="winner_name_display"></strong></p>
+                                            <p class="mb-0">Giá thắng: <strong id="winning_price_display"></strong> VNĐ
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4" style="padding: 50px; border-left: #666666 solid 1px;">
+                                        <div class="row">
+                                            <form action="" method="" class="form-horizontal"
+                                                th:if="${product.status} == 'SELLING'">
+                                                <!-- Nếu KHÔNG phải chủ sản phẩm thì cho đấu giá -->
+                                                <div class="row form-group"
+                                                    th:if="${product.seller.id} != ${currentUser.id}">
+                                                    <div class="col col-md-12">
+                                                        <h3>Trả giá</h3>
+                                                        <form>
+                                                            <div class="input-group">
+                                                                <div class="input-group-addon">
+                                                                    <i class="fa fa-usd"></i>
+                                                                </div>
+                                                                <input type="number" id="bid_price" name="bid_price"
+                                                                    placeholder="Vui lòng nhập giá"
+                                                                    class="form-control money" required>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+
+                                                <div class="d-grid gap-2 mt-2"
+                                                    th:if="${product.seller.id} != ${currentUser.id}">
+                                                    <button class="btn btn-primary bid-button"
+                                                        type="button">Bid</button>
+                                                </div>
+
+
+
+                                                <!-- Nếu LÀ chủ sản phẩm thì cho kết thúc đấu giá -->
+                                                <div class="row form-group"
+                                                    th:if="${product.seller.id} == ${currentUser.id}">
+                                                    <div class="col col-md-12">
+                                                        <div class="d-grid gap-2 mt-2">
+                                                            <span class="action-container">
+                                                                <button type="button"
+                                                                    class="btn btn-danger end-auction-button">
+                                                                    Kết thúc đấu giá
+                                                                </button>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </form>
+
+                                            <!-- Payment button - will be shown by JavaScript for winner (only for SOLD products) -->
+                                            <div id="payment_button_container" style="display: none;"
+                                                class="d-grid gap-2 mt-2 force-hidden"
+                                                th:if="${product.status} == 'SOLD'">
+                                                <button class="btn btn-success payment-button" type="button">
+                                                    <i class="fas fa-credit-card"></i> Thanh toán
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-md-12" style="padding: 60px;" id="descriptionProduct">
+                                        <strong>MÔ TẢ TÀI SẢN</strong> <br>
+                                        <span id="description" th:text="${product.description}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </th:block>
+                    </div>
+                    <div class="col-lg-4">
+                        <h3 class="title-1 m-b-25">Chi tiết đấu giá</h3>
+                        <div class="table-responsive table--no-card m-b-40" style="overflow: hidden;">
+                            <table class="table table-borderless table-striped table-earning">
+                                <thead>
+                                    <tr>
+                                        <th style="font-weight: bold">Thời gian</th>
+                                        <th style="font-weight: bold">Người trả giá</th>
+                                        <th style="font-weight: bold">Giá</th>
+                                    </tr>
+                                </thead>
+                            </table>
+                            <div style="overflow-y: scroll; height: 300px;">
+                                <table id="tableAuction" class="table table-borderless table-striped table-earning">
+                                    <tbody id="participants">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW CHO ROLE_EMPLOYEE (Nhân viên) -->
+            <div class="section__content section__content--p30" sec:authorize="hasRole('ROLE_EMPLOYEE')">
+                <div class="row col-md-11" style="margin:auto">
+                    <div class="col-lg-8">
+                        <h2 class="title-1 m-b-25">Tài sản đấu giá - Quản lý nhân viên</h2>
+                        <th:block th:each="product: ${product}">
+                            <div class="card">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="col-md-4">
+                                            <img style="width: 300px; height: 200px;"
+                                                th:src="'/static/uploads/'+ ${product.image}"
+                                                class="card-img-top mt-5 my-img" alt="Card image cap">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4" style="padding: 30px;">
+                                        <h4 class="card-title mb-3" th:text="${product.name}"></h4>
+                                        <p class="card-text" style="font-weight: bolder;"> Giá khởi điểm:
+                                            <span
+                                                th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')}"
+                                                class="money"></span>
+                                        </p>
+                                        <p class="card-text">Bước giá tối thiểu:
+                                            <span
+                                                th:text="${#numbers.formatDecimal(product.gap, 0, 'COMMA', 0, 'POINT')}"
+                                                class="money"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Phân loại: <span th:text="${product.category}"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Người bán: <span th:text="${product.seller.name}"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Tình trạng: <span class="auction-status" th:text="${product.status}"></span>
+                                        </p>
+                                        <p class="card-text" th:if="${auctionEndTime != null}">
+                                            Kết thúc đấu giá: <span th:text="${auctionEndTime}"
+                                                style="font-weight: bold; color: #e74c3c;"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Thời gian còn lại: <span id="countdown_timer_employee"
+                                                style="font-weight: bold; color: #27ae60;"></span>
+                                        </p>
+
+                                        <!-- Winner notification for Employee view -->
+                                        <div id="winner_notification_employee" style="display: none;"
+                                            class="alert alert-success mt-3">
+                                            <h5><i class="fas fa-trophy"></i> Thông báo!</h5>
+                                            <p class="mb-2">Đấu giá đã kết thúc với giá <strong
+                                                    id="winning_price_employee"></strong> VNĐ</p>
+                                            <p class="mb-0">Người thắng: <span id="winner_name_employee"></span></p>
+                                        </div>
+
+                                        <!-- Chức năng của nhân viên -->
+                                        <div class="mt-3">
+                                            <button class="btn btn-warning btn-sm">Giám sát đấu giá</button>
+                                            <button class="btn btn-info btn-sm">Xem báo cáo</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4" style="padding: 50px; border-left: #666666 solid 1px;">
+                                        <h5>Thông tin quản lý</h5>
+                                        <div>Tên chủ tài sản: <span th:text="${product.seller.name}"></span></div>
+                                        <div>Địa chỉ xem tài sản: <span th:text="${product.address}"></span></div>
+                                        <div>Tình trạng tài sản: <span th:text="${product.status}"></span></div>
+                                        <div class="mt-3">
+                                            <small class="text-muted">Nhân viên không thể tham gia đấu giá</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-md-12" style="padding: 60px;">
+                                        <strong>MÔ TẢ TÀI SẢN</strong> <br>
+                                        <span th:text="${product.description}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </th:block>
+                    </div>
+                    <div class="col-lg-4">
+                        <h3 class="title-1 m-b-25">Chi tiết đấu giá - Quản lý</h3>
+                        <div class="table-responsive table--no-card m-b-40" style="overflow: hidden;">
+                            <table class="table table-borderless table-striped table-earning">
+                                <thead>
+                                    <tr>
+                                        <th style="font-weight: bold">Thời gian</th>
+                                        <th style="font-weight: bold">Người trả giá</th>
+                                        <th style="font-weight: bold">Giá</th>
+                                    </tr>
+                                </thead>
+                            </table>
+                            <div style="overflow-y: scroll; height: 300px;">
+                                <table class="table table-borderless table-striped table-earning">
+                                    <tbody id="participants_employee">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW CHO ROLE_ADMIN (Admin) -->
+            <div class="section__content section__content--p30" sec:authorize="hasRole('ROLE_ADMIN')">
+                <div class="row col-md-11" style="margin:auto">
+                    <div class="col-lg-8">
+                        <h2 class="title-1 m-b-25">Tài sản đấu giá - Quản trị viên</h2>
+                        <th:block th:each="product: ${product}">
+                            <div class="card">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="col-md-4">
+                                            <img style="width: 300px; height: 200px;"
+                                                th:src="'/static/uploads/'+ ${product.image}"
+                                                class="card-img-top mt-5 my-img" alt="Card image cap">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4" style="padding: 30px;">
+                                        <h4 class="card-title mb-3" th:text="${product.name}"></h4>
+                                        <p class="card-text" style="font-weight: bolder;"> Giá khởi điểm:
+                                            <span
+                                                th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')}"
+                                                class="money"></span>
+                                        </p>
+                                        <p class="card-text">Bước giá tối thiểu:
+                                            <span
+                                                th:text="${#numbers.formatDecimal(product.gap, 0, 'COMMA', 0, 'POINT')}"
+                                                class="money"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Phân loại: <span th:text="${product.category}"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Người bán: <span th:text="${product.seller.name}"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Tình trạng: <span class="auction-status" th:text="${product.status}"></span>
+                                        </p>
+                                        <p class="card-text" th:if="${auctionEndTime != null}">
+                                            Kết thúc đấu giá: <span th:text="${auctionEndTime}"
+                                                style="font-weight: bold; color: #e74c3c;"></span>
+                                        </p>
+                                        <p class="card-text">
+                                            Thời gian còn lại: <span id="countdown_timer_admin"
+                                                style="font-weight: bold; color: #27ae60;"></span>
+                                        </p>
+
+                                        <!-- Winner notification for Admin view -->
+                                        <div id="winner_notification_admin" style="display: none;"
+                                            class="alert alert-success mt-3">
+                                            <h5><i class="fas fa-trophy"></i> Thông báo!</h5>
+                                            <p class="mb-2">Đấu giá đã kết thúc với giá <strong
+                                                    id="winning_price_admin"></strong> VNĐ</p>
+                                            <p class="mb-0">Người thắng: <span id="winner_name_admin"></span></p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4" style="padding: 50px; border-left: #666666 solid 1px;">
+                                        <h5>Quản trị hệ thống</h5>
+                                        <div>Tên chủ tài sản: <span th:text="${product.seller.name}"></span></div>
+                                        <div>Địa chỉ xem tài sản: <span th:text="${product.address}"></span></div>
+                                        <div>Tình trạng tài sản: <span th:text="${product.status}"></span></div>
+                                        <div class="mt-3">
+                                            <small class="text-muted">Admin có toàn quyền quản lý đấu giá</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-md-12" style="padding: 60px;">
+                                        <strong>MÔ TẢ TÀI SẢN</strong> <br>
+                                        <span th:text="${product.description}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </th:block>
+                    </div>
+                    <div class="col-lg-4">
+                        <h3 class="title-1 m-b-25">Chi tiết đấu giá - Admin</h3>
+                        <div class="table-responsive table--no-card m-b-40" style="overflow: hidden;">
+                            <table class="table table-borderless table-striped table-earning">
+                                <thead>
+                                    <tr>
+                                        <th style="font-weight: bold">Thời gian</th>
+                                        <th style="font-weight: bold">Người trả giá</th>
+                                        <th style="font-weight: bold">Giá</th>
+                                    </tr>
+                                </thead>
+                            </table>
+                            <div style="overflow-y: scroll; height: 300px;">
+                                <table class="table table-borderless table-striped table-earning">
+                                    <tbody id="participants_admin">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW CHO NGƯỜI CHƯA ĐĂNG NHẬP -->
+            <div class="section__content" sec:authorize="!isAuthenticated()">
+                <div style="margin-left: 50px; margin-right: 50px;">
+                    <h2 class="title-1 m-b-25">Tài sản đấu giá</h2>
+                    <th:block th:each="product: ${product}">
+                        <div class="card">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="col-md-4">
+                                        <img style="width: 300px; height: 200px;"
+                                            th:src="'/static/uploads/'+ ${product.image}"
+                                            class="card-img-top mt-5 my-img" alt="Card image cap">
+                                    </div>
+                                </div>
+                                <div class="col-md-4" style="padding: 30px;">
+                                    <h4 class="card-title mb-3" th:text="${product.name}"></h4>
+                                    <p class="card-text" style="font-weight: bolder;"> Giá khởi điểm:
+                                        <span
+                                            th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')}"
+                                            class="money"></span>
+                                    </p>
+                                    <p class="card-text">Bước giá tối thiểu:
+                                        <span th:text="${#numbers.formatDecimal(product.gap, 0, 'COMMA', 0, 'POINT')}"
+                                            class="money"></span>
+                                    </p>
+                                    <p class="card-text">
+                                        Phân loại: <span th:text="${product.category}"></span>
+                                    </p>
+                                    <p class="card-text">
+                                        Người bán: <span th:text="${product.seller.name}"></span>
+                                    </p>
+                                    <p class="card-text">
+                                        Tình trạng: <span th:text="${product.status}"></span>
+                                    </p>
+                                    <p class="card-text">
+                                        Kết thúc đấu giá: <span id="auction_end_time_guest" th:text="${auctionEndTime}"
+                                            style="font-weight: bold; color: #e74c3c;"></span>
+                                    </p>
+                                    <!-- Countdown timer for guests -->
+                                    <p class="card-text">
+                                        Thời gian còn lại: <span id="countdown_timer_guest"
+                                            style="font-weight: bold; color: #27ae60;"></span>
+                                    </p>
+                                </div>
+                                <div class="col-md-4" style="padding: 50px; border-left: #666666 solid 1px;">
+                                    <div class="row">
+                                        <p
+                                            style="font-size: 20px; font-weight: bolder; color: red; float: right; margin-bottom: 30px;">
+                                        </p>
+                                    </div>
+                                    <div class="row">
+                                        <div>Tên chủ tài sản: <span th:text="${product.seller.name}"></span></div>
+                                        <div>Địa chỉ xem tài sản: <span th:text="${product.address}"></span></div>
+                                        <div>Tình trạng tài sản: <span th:text="${product.status}"></span></div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <div class="alert alert-info">
+                                            <p class="text-center">
+                                                <a href="/login" class="btn btn-primary">Đăng nhập để tham gia đấu
+                                                    giá</a>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-12" style="padding: 0 25px 25px 25px;">
+                                    <strong>MÔ TẢ TÀI SẢN</strong> <br>
+                                    <span th:text="${product.description}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+
+<script>
+    $(function () {
+        var token = $("meta[name='_csrf']").attr("content");
+        var header = $("meta[name='_csrf_header']").attr("content");
+        $(document).ajaxSend(function (e, xhr, options) {
+            xhr.setRequestHeader(header, token);
+        });
+
+        // Event listeners
+        $('.bid-button').click(function () {
+            var productId = getProductId();
+            postBidProduct(productId);
+        });
+
+        $('.end-auction-button').click(function () {
+            var productId = getProductId();
+            endProduct(productId);
+        });
+
+        $('.payment-button').click(function () {
+            var productId = getProductId();
+            goToPaymentPage(productId);
+        });
+    });
+
+    // Countdown timer function
+    function startCountdownTimer() {
+        var auctionData = document.getElementById('auction-data');
+        var endTimeMillis = 0;
+
+        if (auctionData && auctionData.dataset.endTime) {
+            endTimeMillis = parseInt(auctionData.dataset.endTime);
+        }
+
+        console.log("Debug: endTimeMillis = ", endTimeMillis);
+        console.log("Debug: typeof endTimeMillis = ", typeof endTimeMillis);
+
+        if (endTimeMillis && endTimeMillis > 0) {
+            startCountdownWithTime(endTimeMillis);
+        } else {
+            console.log("Debug: No endTimeMillis provided");
+
+            var endTimeElement = document.getElementById("auction_end_time");
+            if (endTimeElement) {
+                var endTimeText = endTimeElement.textContent.trim();
+                console.log("Debug: Trying to parse from text: ", endTimeText);
+
+                if (endTimeText && endTimeText !== "") {
+                    var parts = endTimeText.split(' ');
+                    if (parts.length === 2) {
+                        var datePart = parts[0];
+                        var timePart = parts[1];
+
+                        var dateComponents = datePart.split('/');
+                        var timeComponents = timePart.split(':');
+
+                        if (dateComponents.length === 3 && timeComponents.length === 3) {
+                            var day = parseInt(dateComponents[0]);
+                            var month = parseInt(dateComponents[1]) - 1;
+                            var year = parseInt(dateComponents[2]);
+                            var hour = parseInt(timeComponents[0]);
+                            var minute = parseInt(timeComponents[1]);
+                            var second = parseInt(timeComponents[2]);
+
+                            var endTime = new Date(year, month, day, hour, minute, second);
+                            var endTimeMillis = endTime.getTime();
+
+                            console.log("Debug: Parsed endTime: ", endTime);
+                            console.log("Debug: Parsed endTimeMillis: ", endTimeMillis);
+
+                            if (endTimeMillis > 0) {
+                                startCountdownWithTime(endTimeMillis);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            updateCountdownElement("countdown_timer", "Không có thông tin thời gian", "#6c757d");
+            updateCountdownElement("countdown_timer_guest", "Không có thông tin thời gian", "#6c757d");
+            updateCountdownElement("countdown_timer_employee", "Không có thông tin thời gian", "#6c757d");
+            updateCountdownElement("countdown_timer_admin", "Không có thông tin thời gian", "#6c757d");
+        }
+    }
+
+    function updateCountdownElement(elementId, text, color) {
+        var element = document.getElementById(elementId);
+        if (element) {
+            element.innerHTML = text;
+            element.style.color = color;
+        }
+    }
+
+    function startCountdownWithTime(endTimeMillis) {
+        var countdownTimer = setInterval(function () {
+            var now = new Date().getTime();
+            var distance = endTimeMillis - now;
+
+            if (distance < 0) {
+                clearInterval(countdownTimer);
+                updateCountdownElement("countdown_timer", "ĐÃ KẾT THÚC", "#e74c3c");
+                updateCountdownElement("countdown_timer_guest", "ĐÃ KẾT THÚC", "#e74c3c");
+                updateCountdownElement("countdown_timer_employee", "ĐÃ KẾT THÚC", "#e74c3c");
+                updateCountdownElement("countdown_timer_admin", "ĐÃ KẾT THÚC", "#e74c3c");
+
+                // Check if current user is winner and show payment option
+                checkWinnerAndShowPayment();
+                return;
+            }
+
+            var days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            var displayText = "";
+            if (days > 0) {
+                displayText += days + " ngày ";
+            }
+            if (hours > 0 || days > 0) {
+                displayText += hours + " giờ ";
+            }
+            displayText += minutes + " phút " + seconds + " giây";
+
+            var color = "#27ae60";
+            if (distance < 300000) {
+                color = "#e74c3c";
+            } else if (distance < 3600000) {
+                color = "#f39c12";
+            }
+
+            updateCountdownElement("countdown_timer", displayText, color);
+            updateCountdownElement("countdown_timer_guest", displayText, color);
+            updateCountdownElement("countdown_timer_employee", displayText, color);
+            updateCountdownElement("countdown_timer_admin", displayText, color);
+
+        }, 1000);
+    }
+
+    // SỬA: Sử dụng API endpoints có sẵn
+    function requestParticipants() {
+        var productId = getProductId();
+
+        $.ajax({
+            url: '/api/auction/participants/' + productId,
+            type: 'GET',
+            success: function (response) {
+                console.log('Participants data:', response);
+                updateUIParticipants(response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error getting participants:', error);
+            }
+        });
+    }
+
+    function updateUIParticipants(auctionDetails) {
+        var tbodyIds = ['participants', 'participants_employee', 'participants_admin'];
+
+        tbodyIds.forEach(function (tbodyId) {
+            var tbody = document.getElementById(tbodyId);
+            if (tbody) {
+                tbody.innerHTML = '';
+
+                auctionDetails.forEach(function (auctionDetail) {
+                    var row = tbody.insertRow();
+
+                    var cell1 = row.insertCell(0);
+                    var cell2 = row.insertCell(1);
+                    var cell3 = row.insertCell(2);
+
+                    cell1.innerHTML = auctionDetail.time;
+                    // API mới trả về userName thay vì user (userId)
+                    var name = auctionDetail.userName || auctionDetail.user;
+                    cell2.innerHTML = name;
+                    cell3.innerHTML = formatNumber(auctionDetail.price);
+                });
+            }
+        });
+    }
+
+    function getProductId() {
+        var url = window.location.href;
+        var segments = url.split('/');
+        return segments[segments.length - 1];
+    }
+
+    function formatNumber(num) {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    // SỬA: Sử dụng API endpoint có sẵn
+    function postBidProduct(productId) {
+        var bidPrice = document.getElementById('bid_price').value;
+
+        if (bidPrice === '' || bidPrice <= 0) {
+            alert('Vui lòng nhập giá hợp lệ!');
+            return;
+        }
+
+        $.ajax({
+            url: '/api/auction/bid',
+            type: 'POST',
+            data: {
+                product_id: productId,
+                auction_price: bidPrice
+            },
+            success: function (response) {
+                alert('Đấu giá thành công!');
+                document.getElementById('bid_price').value = '';
+                requestParticipants(); // Refresh auction details
+            },
+            error: function (xhr, status, error) {
+                var errorMessage = xhr.responseText || 'Đã xảy ra lỗi khi đấu giá';
+                alert('Lỗi: ' + errorMessage);
+            }
+        });
+    }
+
+    // SỬA: Chức năng kết thúc đấu giá (tạm thời alert, cần implement API)
+    function endProduct(productId) {
+        console.log('Attempting to end product:', productId);
+
+        // Lấy CSRF token
+        var token = $("meta[name='_csrf']").attr("content");
+        var header = $("meta[name='_csrf_header']").attr("content");
+
+        // Confirm trước khi kết thúc
+        if (!confirm('Bạn có chắc chắn muốn kết thúc đấu giá sản phẩm này?')) {
+            return;
+        }
+
+        $.ajax({
+            url: "/api/product/end",
+            method: "POST",
+            data: {
+                product_id: productId
+            },
+            beforeSend: function (xhr) {
+                // Thêm CSRF token vào header
+                xhr.setRequestHeader(header, token);
+            },
+            success: function (response) {
+                console.log('Success response:', response);
+                alert('Đã kết thúc đấu giá thành công!');
+
+                // Cập nhật UI - sử dụng class thay vì ID cụ thể
+                $('.auction-status').text('SOLD');
+                $('.action-container').hide();
+                $('.end-auction-button').prop('disabled', true).text('Đã kết thúc');
+
+                // Cập nhật countdown timer
+                updateCountdownElement("countdown_timer", "ĐÃ KẾT THÚC", "#e74c3c");
+                updateCountdownElement("countdown_timer_guest", "ĐÃ KẾT THÚC", "#e74c3c");
+                updateCountdownElement("countdown_timer_employee", "ĐÃ KẾT THÚC", "#e74c3c");
+                updateCountdownElement("countdown_timer_admin", "ĐÃ KẾT THÚC", "#e74c3c");
+
+                // Refresh trang sau 2 giây
+                setTimeout(function () {
+                    window.location.reload();
+                }, 2000);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error ending product:', error);
+                console.error('Status:', status);
+                console.error('Response:', xhr.responseText);
+
+                var errorMessage = 'Không thể kết thúc đấu giá';
+                if (xhr.responseText) {
+                    errorMessage += ': ' + xhr.responseText;
+                }
+                alert(errorMessage);
+            }
+        });
+    }
+
+    // Start when page loads
+    $(document).ready(function () {
+        startCountdownTimer();
+        requestParticipants();
+        checkIfAuctionEndedOnLoad();
+
+        // Đảm bảo nút thanh toán bị ẩn ngay từ đầu cho sản phẩm không phải SOLD
+        var clientSection = document.querySelector('div[sec\\:authorize="hasRole(\'ROLE_CLIENT\')"]');
+        var statusElement = clientSection ?
+            clientSection.querySelector('.auction-status') :
+            document.querySelector('#statusProduct .auction-status');
+
+        var productStatus = statusElement ? statusElement.textContent.trim() : '';
+        console.log('Initial product status check:', productStatus);
+
+        if (productStatus !== 'SOLD') {
+            hidePaymentButton();
+            console.log('Product not SOLD, payment button hidden');
+        } else {
+            // Nếu sản phẩm đã SOLD, kiểm tra winner ngay
+            console.log('Product is SOLD, checking winner...');
+            setTimeout(function () {
+                checkWinnerAndShowPayment();
+            }, 500);
+        }
+    });
+
+    // Auto refresh participants every 5 seconds
+    setInterval(requestParticipants, 5000);
+
+    // Check if current user is the winner after auction ends
+    function checkWinnerAndShowPayment() {
+        var productId = getProductId();
+        var auctionData = document.getElementById('auction-data');
+        var currentUserName = auctionData ? auctionData.dataset.currentUserName : '';
+
+        if (!currentUserName) {
+            console.log('No current user logged in');
+            return;
+        }
+
+        // Kiểm tra trạng thái sản phẩm trước - chỉ lấy từ CLIENT view
+        var clientSection = document.querySelector('div[sec\\:authorize="hasRole(\'ROLE_CLIENT\')"]');
+        var statusElement = clientSection ?
+            clientSection.querySelector('.auction-status') :
+            document.querySelector('#statusProduct .auction-status');
+
+        var productStatus = statusElement ? statusElement.textContent.trim() : '';
+
+        console.log('Product status from client view:', productStatus);
+
+        // Chỉ kiểm tra winner nếu sản phẩm đã SOLD
+        if (productStatus !== 'SOLD') {
+            console.log('Product not sold yet, no winner check needed');
+            hidePaymentButton(); // Đảm bảo nút thanh toán bị ẩn
+            return;
+        }
+
+        // Get auction winner
+        $.ajax({
+            url: '/api/auction/winner/' + productId,
+            type: 'GET',
+            success: function (winnerData) {
+                console.log('Winner data:', winnerData);
+                console.log('Current user:', currentUserName);
+
+                var winnerName = winnerData.userName || winnerData.user;
+                if (winnerName === currentUserName) {
+                    showWinnerNotificationAndPayment(winnerData.price);
+                    console.log('Current user is the winner!');
+                } else {
+                    console.log('Current user is not the winner');
+                    console.log('Winner:', winnerName, 'Current user:', currentUserName);
+                    showAuctionResultForNonWinner(winnerName, winnerData.price);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error getting winner:', error);
+                console.log('Response:', xhr.responseText);
+                hidePaymentButton(); // Ẩn nút thanh toán khi có lỗi
+            }
+        });
+    }
+
+
+
+    function showWinnerNotificationAndPayment(winningPrice) {
+        console.log('showWinnerNotificationAndPayment called with price:', winningPrice);
+
+        var auctionData = document.getElementById('auction-data');
+        var currentUserName = auctionData ? auctionData.dataset.currentUserName : '';
+
+        // Try to find notification elements for different roles
+        var notifications = [
+            { id: 'winner_notification', priceId: 'winning_price', container: 'payment_button_container' },
+            { id: 'winner_notification_employee', priceId: 'winning_price_employee', container: null },
+            { id: 'winner_notification_admin', priceId: 'winning_price_admin', container: null }
+        ];
+
+        var found = false;
+
+        notifications.forEach(function (config) {
+            var notification = document.getElementById(config.id);
+            var priceElement = document.getElementById(config.priceId);
+
+            if (notification && priceElement) {
+                console.log('Found elements for:', config.id);
+                found = true;
+
+                priceElement.textContent = formatNumber(winningPrice);
+                notification.style.display = 'block';
+
+                // Add winner name if available
+                var winnerNameElement = document.getElementById(config.priceId.replace('winning_price', 'winner_name'));
+                if (winnerNameElement) {
+                    winnerNameElement.textContent = 'Current User'; // You can get actual winner name from API
+                }
+
+                // Show payment button only for client view and if current user is winner
+                if (config.container) {
+                    var paymentContainer = document.getElementById(config.container);
+
+                    if (paymentContainer) {
+                        paymentContainer.classList.remove('force-hidden');
+                        paymentContainer.style.display = 'block';
+                        paymentContainer.style.visibility = 'visible';
+                        console.log('Payment button shown successfully for winner');
+                    } else {
+                        console.error('Payment container not found:', config.container);
+                    }
+
+                    // Hide bid form
+                    $('.bid-button').closest('.d-grid').hide();
+                    $('#bid_price').closest('.form-group').hide();
+                }
+
+                console.log('Winner notification shown for:', config.id);
+            }
+        });
+
+        if (!found) {
+            console.error('No notification elements found');
+            // Fallback - create a simple alert
+            setTimeout(function () {
+                alert('Chúc mừng! Bạn đã thắng đấu giá với giá ' + formatNumber(winningPrice) + ' VNĐ. Nhấn OK để chuyển đến trang  .');
+                var productId = getProductId();
+                goToPaymentPage(productId);
+            }, 1000);
+        }
+    }
+
+    function goToPaymentPage(productId) {
+        window.location.href = '/payment/' + productId;
+    }
+
+    // Function để ẩn nút thanh toán
+    function hidePaymentButton() {
+        var paymentContainer = document.getElementById('payment_button_container');
+        if (paymentContainer) {
+            paymentContainer.classList.add('force-hidden');
+            paymentContainer.style.display = 'none !important';
+            paymentContainer.style.visibility = 'hidden';
+            console.log('Payment button hidden - display:', paymentContainer.style.display);
+        } else {
+            console.log('Payment container not found');
+        }
+
+        // Ẩn winner notification nếu có (không ẩn auction_result_notification)
+        var notifications = [
+            'winner_notification',
+            'winner_notification_employee',
+            'winner_notification_admin'
+        ];
+
+        notifications.forEach(function (notificationId) {
+            var notification = document.getElementById(notificationId);
+            if (notification) {
+                notification.style.display = 'none';
+            }
+        });
+    }
+
+    // Function để hiển thị kết quả đấu giá cho người không phải winner
+    function showAuctionResultForNonWinner(winnerName, winningPrice) {
+        console.log('showAuctionResultForNonWinner called for winner:', winnerName, 'price:', winningPrice);
+
+        // Force ẩn nút thanh toán với CSS class và remove
+        var paymentContainer = document.getElementById('payment_button_container');
+        if (paymentContainer) {
+            paymentContainer.classList.add('force-hidden');
+            paymentContainer.style.display = 'none !important';
+            paymentContainer.style.visibility = 'hidden';
+            setTimeout(function () {
+                if (paymentContainer.parentNode) {
+                    paymentContainer.remove(); // Xóa hoàn toàn element sau 100ms
+                    console.log('Payment button element completely removed from DOM');
+                }
+
+                // Double check
+                var checkContainer = document.getElementById('payment_button_container');
+                console.log('Payment button still exists after removal:', checkContainer !== null);
+            }, 100);
+            console.log('Payment button force removed for non-winner');
+        }
+
+        // Hiển thị thông báo kết quả đấu giá
+        var resultNotification = document.getElementById('auction_result_notification');
+        var winnerNameElement = document.getElementById('winner_name_display');
+        var winningPriceElement = document.getElementById('winning_price_display');
+
+        if (resultNotification && winnerNameElement && winningPriceElement) {
+            winnerNameElement.textContent = winnerName;
+            winningPriceElement.textContent = formatNumber(winningPrice);
+            resultNotification.style.display = 'block';
+            console.log('Auction result notification shown for non-winner');
+        } else {
+            console.error('Auction result notification elements not found');
+        }
+    }
+
+    // Simplified version - check winner on page load if auction is already ended
+    function checkIfAuctionEndedOnLoad() {
+        var auctionData = document.getElementById('auction-data');
+        var endTimeMillis = 0;
+
+        if (auctionData && auctionData.dataset.endTime) {
+            endTimeMillis = parseInt(auctionData.dataset.endTime);
+        }
+
+        if (endTimeMillis > 0) {
+            var now = new Date().getTime();
+            var distance = endTimeMillis - now;
+
+            if (distance < 0) {
+                // Auction has already ended, check winner
+                setTimeout(function () {
+                    checkWinnerAndShowPayment();
+                }, 1000); // Wait a bit for page to load completely
+            }
+        }
+    }
+</script>
+
+</html>

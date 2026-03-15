@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch sử hoa hồng - Admin</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<div th:if="${_csrf}">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    </div>    
+
+
+     <div th:if="${_csrf}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+     </div>
+
+    <style>
+        .status-pending {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        .status-accepted {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-rejected {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .status-counter-offer {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .commission-card {
+            border-left: 4px solid #007bff;
+            transition: all 0.3s ease;
+        }
+
+        .commission-card:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .counter-offer-section {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .product-image {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        .no-image-placeholder {
+            width: 80px;
+            height: 80px;
+            background-color: #f8f9fa;
+            border: 1px dashed #dee2e6;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .timeline-item {
+            border-left: 3px solid #e9ecef;
+            padding-left: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 10px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #007bff;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .commission-card {
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header/Navbar -->
+    <div th:replace="~{fragments/admin_navbar :: navbar}"></div>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Main Content -->
+            <div class="col-md-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-percentage"></i> Lịch sử hoa hồng</h2>
+                    <div class="btn-group">
+                        <a href="/admin/dashboard" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Quay lại Dashboard
+                        </a>
+                        <a href="/admin/products" class="btn btn-primary">
+                            <i class="fas fa-box"></i> Quản lý sản phẩm
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="get" class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Trạng thái</label>
+                                <select name="status" class="form-select">
+                                    <option value="">Tất cả</option>
+                                    <option value="PENDING" th:selected="${currentStatus == 'PENDING'}">Chờ phản hồi
+                                    </option>
+                                    <option value="ACCEPTED" th:selected="${currentStatus == 'ACCEPTED'}">Đã chấp nhận
+                                    </option>
+                                    <option value="REJECTED" th:selected="${currentStatus == 'REJECTED'}">Đã từ chối
+                                    </option>
+                                    <option value="COUNTER_OFFER" th:selected="${currentStatus == 'COUNTER_OFFER'}">Đề
+                                        xuất ngược</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Từ ngày</label>
+                                <input type="date" name="fromDate" class="form-control" th:value="${currentFromDate}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Đến ngày</label>
+                                <input type="date" name="toDate" class="form-control" th:value="${currentToDate}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-search"></i> Lọc
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-list text-primary fa-2x mb-2"></i>
+                                <h5 class="card-title" th:text="${totalCount != null ? totalCount : 0}">0</h5>
+                                <p class="card-text">Tổng yêu cầu</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-hourglass-half text-warning fa-2x mb-2"></i>
+                                <h5 class="card-title" th:text="${pendingCount != null ? pendingCount : 0}">0</h5>
+                                <p class="card-text">Đang chờ</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                                <h5 class="card-title" th:text="${acceptedCount != null ? acceptedCount : 0}">0</h5>
+                                <p class="card-text">Đã chấp nhận</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-times-circle text-danger fa-2x mb-2"></i>
+                                <h5 class="card-title" th:text="${rejectedCount != null ? rejectedCount : 0}">0</h5>
+                                <p class="card-text">Đã từ chối</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Commission History List -->
+                <div th:if="${commissionHistories == null or commissionHistories.isEmpty()}"
+                    class="alert alert-info text-center">
+                    <i class="fas fa-info-circle"></i>
+                    <h5>Không có lịch sử hoa hồng</h5>
+                    <p>Chưa có yêu cầu hoa hồng nào được tạo.</p>
+                </div>
+
+                <div th:if="${commissionHistories != null and !commissionHistories.isEmpty()}">
+                    <div th:each="history : ${commissionHistories}" class="commission-card card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Product Info -->
+                                <div class="col-md-2">
+                                    <div th:if="${history.product.image != null and history.product.image != ''}">
+                                        <img th:src="'/static/uploads/' + ${history.product.image}" alt="Product Image"
+                                            class="product-image">
+                                    </div>
+                                    <div th:unless="${history.product.image != null and history.product.image != ''}"
+                                        class="no-image-placeholder">
+                                        <i class="fas fa-image text-muted"></i>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <h6 class="card-title mb-1">
+                                        <a th:href="@{'/admin/product_detail/' + ${history.product.id}}"
+                                            class="text-decoration-none" th:text="${history.product.name}">
+                                            Product Name
+                                        </a>
+                                    </h6>
+                                    <p class="text-muted small mb-1">
+                                        <i class="fas fa-user"></i>
+                                        <span
+                                            th:text="${history.product.seller != null ? history.product.seller.name : 'N/A'}">Seller
+                                            Name</span>
+                                    </p>
+                                    <p class="text-muted small mb-1" th:if="${history.product.start_price != null}">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                        <span
+                                            th:text="${#numbers.formatDecimal(history.product.start_price, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                            Price
+                                        </span>
+                                    </p>
+                                    <p class="text-muted small mb-0" th:if="${history.requestTime != null}">
+                                        <i class="fas fa-calendar"></i>
+                                        <span th:text="${#temporals.format(history.requestTime, 'dd/MM/yyyy HH:mm')}">
+                                            Request Time
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <!-- Commission Info -->
+                                <div class="col-md-3">
+                                    <div class="timeline-item">
+                                        <h6 class="mb-2">
+                                            <i class="fas fa-percentage"></i> Yêu cầu hoa hồng
+                                        </h6>
+                                        <p class="mb-1">
+                                            <strong>Phần trăm:</strong>
+                                            <span class="badge bg-primary"
+                                                th:text="${history.commissionPercentage} + '%'">0%</span>
+                                        </p>
+                                        <p th:if="${history.adminNote}" class="small text-muted mb-2">
+                                            <i class="fas fa-sticky-note"></i>
+                                            <span th:text="${history.adminNote}">Admin Note</span>
+                                        </p>
+
+                                        <!-- Response Status -->
+                                        <div class="mb-2">
+                                            <span th:if="${history.responseStatus == 'PENDING'}"
+                                                class="badge status-pending">
+                                                <i class="fas fa-clock"></i> CHỜ PHẢN HỒI
+                                            </span>
+                                            <span th:if="${history.responseStatus == 'ACCEPTED'}"
+                                                class="badge status-accepted">
+                                                <i class="fas fa-check"></i> ĐÃ CHẤP NHẬN
+                                            </span>
+                                            <span th:if="${history.responseStatus == 'REJECTED'}"
+                                                class="badge status-rejected">
+                                                <i class="fas fa-ban"></i> ĐÃ TỪ CHỐI
+                                            </span>
+                                            <span th:if="${history.responseStatus == 'COUNTER_OFFER'}"
+                                                class="badge status-counter-offer">
+                                                <i class="fas fa-handshake"></i> ĐỀ XUẤT NGƯỢC
+                                            </span>
+                                        </div>
+
+                                        <!-- Counter Offer Details -->
+                                        <div th:if="${history.responseStatus == 'COUNTER_OFFER'}"
+                                            class="counter-offer-section">
+                                            <h6 class="text-info mb-2">
+                                                <i class="fas fa-reply"></i> Đề xuất từ người bán
+                                            </h6>
+                                            <p class="mb-1" th:if="${history.counterOfferPercentage != null}">
+                                                <strong>Phần trăm đề xuất:</strong>
+                                                <span class="badge bg-info"
+                                                    th:text="${history.counterOfferPercentage} + '%'">0%</span>
+                                            </p>
+                                            <p th:if="${history.sellerResponse}" class="small mb-2">
+                                                <strong>Lý do:</strong>
+                                                <span th:text="${history.sellerResponse}">Seller Response</span>
+                                            </p>
+                                            <p th:if="${history.responseTime != null}" class="small text-muted mb-0">
+                                                <i class="fas fa-clock"></i>
+                                                <span
+                                                    th:text="${#temporals.format(history.responseTime, 'dd/MM/yyyy HH:mm')}">
+                                                    Response Time
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <!-- Final Approval Status -->
+                                        <div th:if="${history.finalApprovalStatus != null}" class="mt-2">
+                                            <hr>
+                                            <h6 class="mb-2">
+                                                <i class="fas fa-gavel"></i> Quyết định cuối cùng
+                                            </h6>
+                                            <span th:if="${history.finalApprovalStatus == 'APPROVED'}"
+                                                class="badge bg-success">
+                                                <i class="fas fa-check-double"></i> ĐÃ PHÊ DUYỆT
+                                            </span>
+                                            <span th:if="${history.finalApprovalStatus == 'REJECTED'}"
+                                                class="badge bg-danger">
+                                                <i class="fas fa-times-circle"></i> ĐÃ TỪ CHỐI
+                                            </span>
+                                            <span th:if="${history.finalApprovalStatus == 'PENDING'}"
+                                                class="badge bg-warning">
+                                                <i class="fas fa-hourglass-half"></i> CHỜ PHÊ DUYỆT
+                                            </span>
+                                            <p th:if="${history.adminFinalApproval != null}"
+                                                class="small text-muted mt-1 mb-0">
+                                                <i class="fas fa-clock"></i>
+                                                <span
+                                                    th:text="${#temporals.format(history.adminFinalApproval, 'dd/MM/yyyy HH:mm')}">
+                                                    Final Approval Time
+                                                </span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="col-md-3">
+                                    <div class="action-buttons">
+                                        <!-- View Product Detail -->
+                                        <a th:href="@{'/admin/product_detail/' + ${history.product.id}}"
+                                            class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye"></i> Xem chi tiết
+                                        </a>
+
+                                        <!-- Actions for Counter Offers -->
+                                        <div
+                                            th:if="${history.responseStatus == 'COUNTER_OFFER' and (history.finalApprovalStatus == null or history.finalApprovalStatus == 'PENDING')}">
+                                            <form method="post"
+                                                th:action="@{'/admin/accept_counter_offer/' + ${history.commissionHistoryId}}"
+                                                class="d-inline">
+                                                <input type="hidden" name="${_csrf.parameterName}"
+                                                    value="${_csrf.token}" />
+                                                <button type="submit" class="btn btn-success btn-sm"
+                                                    onclick="return confirm('Bạn có chắc chắn chấp nhận đề xuất này?')">
+                                                    <i class="fas fa-check"></i> Chấp nhận đề xuất
+                                                </button>
+                                            </form>
+
+                                            <form method="post"
+                                                th:action="@{'/admin/reject_counter_offer/' + ${history.commissionHistoryId}}"
+                                                class="d-inline">
+                                                <input type="hidden" name="${_csrf.parameterName}"
+                                                    value="${_csrf.token}" />
+                                                <button type="submit" class="btn btn-danger btn-sm"
+                                                    onclick="return confirm('Bạn có chắc chắn từ chối đề xuất này?')">
+                                                    <i class="fas fa-times"></i> Từ chối đề xuất
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        <!-- Create New Commission Request -->
+                                        <div
+                                            th:if="${history.responseStatus == 'REJECTED' or (history.responseStatus == 'COUNTER_OFFER' and history.finalApprovalStatus == 'REJECTED')}">
+                                            <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal"
+                                                th:data-bs-target="'#newCommissionModal' + ${history.commissionHistoryId}">
+                                                <i class="fas fa-plus"></i> Tạo yêu cầu mới
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div th:if="${totalPages > 1}" class="d-flex justify-content-center mt-4">
+                    <nav>
+                        <ul class="pagination">
+                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                <a class="page-link"
+                                    th:href="@{/admin/commission_history(page=${currentPage - 1}, status=${param.status}, fromDate=${param.fromDate}, toDate=${param.toDate})}">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+
+                            <li th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                th:if="${i >= currentPage - 2 and i <= currentPage + 2}" class="page-item"
+                                th:classappend="${i == currentPage} ? 'active'">
+                                <a class="page-link"
+                                    th:href="@{/admin/commission_history(page=${i}, status=${param.status}, fromDate=${param.fromDate}, toDate=${param.toDate})}"
+                                    th:text="${i + 1}">1</a>
+                            </li>
+
+                            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                                <a class="page-link"
+                                    th:href="@{/admin/commission_history(page=${currentPage + 1}, status=${param.status}, fromDate=${param.fromDate}, toDate=${param.toDate})}">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Commission Request Modals -->
+    <div th:each="history : ${commissionHistories}"
+        th:if="${history.responseStatus == 'REJECTED' or (history.responseStatus == 'COUNTER_OFFER' and history.finalApprovalStatus == 'REJECTED')}"
+        class="modal fade" th:id="'newCommissionModal' + ${history.commissionHistoryId}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tạo yêu cầu hoa hồng mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post" th:action="@{'/admin/create_commission/' + ${history.product.id}}">
+                    <div class="modal-body">
+                        <div th:if="${_csrf}">
+                              <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                            </div>
+                        <div class="mb-3">
+                            <label class="form-label">Sản phẩm</label>
+                            <input type="text" class="form-control" th:value="${history.product.name}" readonly>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Phần trăm hoa hồng mới (%)</label>
+                            <input type="number" name="commissionPercentage" class="form-control" min="0" max="100"
+                                step="0.1" required placeholder="Ví dụ: 5.5">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Ghi chú</label>
+                            <textarea name="adminNote" class="form-control" rows="3"
+                                placeholder="Nhập ghi chú cho yêu cầu hoa hồng mới..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Gửi yêu cầu
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+
+            // CSRF token setup
+            var token = $("meta[name='_csrf']").attr("content");
+            var header = $("meta[name='_csrf_header']").attr("content");
+            $(document).ajaxSend(function (e, xhr, options) {
+                xhr.setRequestHeader(header, token);
+            });
+        });
+
+        // Confirm actions
+        function confirmAction(message) {
+            return confirm(message);
+        }
+    </script>
+</body>
+
+</html>

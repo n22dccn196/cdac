@@ -1,0 +1,5 @@
+<li class="nav-item" th:if="${#authorization.expression('hasRole(''USER'')')}">
+    <a class="nav-link" href="/client/my-products">
+        <i class="fas fa-boxes"></i> Sản phẩm của tôi
+    </a>
+</li>

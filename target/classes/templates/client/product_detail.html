@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết sản phẩm</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <div th:if="${_csrf}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+     </div>
+
+    <style>
+        .commission-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .commission-timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #dee2e6;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -19px;
+            top: 10px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #007bff;
+        }
+
+        .auction-bid {
+            background-color: #f8f9fa;
+            border-left: 4px solid #28a745;
+            padding: 10px;
+            margin: 5px 0;
+        }
+
+        .negotiation-options {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            border: 1px solid #ffc107;
+            border-radius: 5px;
+            background-color: #fff3cd;
+        }
+
+        .status-badge {
+            font-size: 0.9em;
+            padding: 0.5em 0.8em;
+        }
+
+        .btn-group .btn {
+            margin-right: 5px;
+        }
+
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .table-borderless td {
+            padding: 0.5rem 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div th:replace="fragments/navbar :: navbar"></div>
+
+    <div class="container mt-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/client/my-products">Sản phẩm của tôi</a></li>
+                <li class="breadcrumb-item active" th:text="${product.name}">Chi tiết sản phẩm</li>
+            </ol>
+        </nav>
+
+        <!-- Alert messages -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Product Info -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h4 th:text="${product.name}">Product Name</h4>
+                        <span class="badge status-badge" th:classappend="'badge-' + ${product.status == 'PENDING' ? 'warning' : 
+                                                           product.status == 'COMMISSION_PENDING' ? 'info' :
+                                                           product.status == 'COMMISSION_ACCEPTED' ? 'success' :
+                                                           product.status == 'COMMISSION_REJECTED' ? 'danger' :
+                                                           product.status == 'COMMISSION_COUNTER' ? 'warning' :
+                                                           product.status == 'SELLING' ? 'primary' :
+                                                           product.status == 'SOLD' ? 'secondary' : 'light'}"
+                            th:text="${product.status}">Status</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <img th:src="'/static/uploads/'+ ${product.image}" class="img-fluid rounded"
+                                    alt="Product Image" style="max-height: 400px; object-fit: cover;">
+                            </div>
+                            <div class="col-md-6">
+                                <h5><i class="fas fa-info-circle"></i> Thông tin sản phẩm</h5>
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <td><strong>Giá khởi điểm:</strong></td>
+                                        <td
+                                            th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                            Price</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Bước giá:</strong></td>
+                                        <td
+                                            th:text="${#numbers.formatDecimal(product.gap, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                            Gap</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Danh mục:</strong></td>
+                                        <td th:text="${product.category}">Category</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Địa chỉ:</strong></td>
+                                        <td th:text="${product.address}">Address</td>
+                                    </tr>
+                                    <tr th:if="${product.commissionPercentage != null}">
+                                        <td><strong>Hoa hồng hiện tại:</strong></td>
+                                        <td><span class="text-success fw-bold"
+                                                th:text="${product.commissionPercentage}">0</span>%</td>
+                                    </tr>
+                                </table>
+
+                                <!-- Commission Response Section - CHỈ 2 NÚT -->
+                                <div th:if="${activeCommission != null}" class="mt-3">
+                                    <div class="alert alert-info">
+                                        <h6><i class="fas fa-bell"></i> Yêu cầu thương lượng hoa hồng</h6>
+                                        <p class="mb-2">
+                                            Admin yêu cầu hoa hồng:
+                                            <strong class="text-primary"
+                                                th:text="${activeCommission.commissionPercentage}">0</strong>%
+                                        </p>
+                                        <p th:if="${activeCommission.adminNote}" class="small text-muted mb-3"
+                                            th:text="'Ghi chú: ' + ${activeCommission.adminNote}">Admin note</p>
+
+                                        <!-- CHỈ 2 NÚT: CHẤP NHẬN và TỪ CHỐI -->
+                                        <div class="btn-group mb-3" role="group">
+                                            <button type="button" class="btn btn-success" onclick="acceptCommission()">
+                                                <i class="fas fa-check"></i> Chấp nhận
+                                            </button>
+                                            <button type="button" class="btn btn-danger" onclick="showRejectOptions()">
+                                                <i class="fas fa-times"></i> Từ chối
+                                            </button>
+                                        </div>
+
+                                        <!-- OPTIONS KHI TỪ CHỐI -->
+                                        <div id="rejectOptions" class="negotiation-options">
+                                            <h6><i class="fas fa-question-circle text-warning"></i> Bạn có muốn thương
+                                                lượng?</h6>
+                                            <p class="small text-muted mb-3">
+                                                Bạn có thể đề xuất phần trăm hoa hồng khác hoặc kết thúc hoàn toàn việc
+                                                thương lượng.
+                                            </p>
+
+                                            <div class="d-grid gap-2 mb-3">
+                                                <button type="button" class="btn btn-warning"
+                                                    onclick="showNegotiationForm()">
+                                                    <i class="fas fa-handshake"></i> Có, tôi muốn đề xuất mức hoa hồng
+                                                    khác
+                                                </button>
+                                                <button type="button" class="btn btn-secondary" onclick="finalReject()">
+                                                    <i class="fas fa-ban"></i> Không, kết thúc hoàn toàn việc thương
+                                                    lượng
+                                                </button>
+                                            </div>
+
+                                            <!-- FORM THƯƠNG LƯỢNG -->
+                                            <div id="negotiationForm" style="display: none;" class="border-top pt-3">
+                                                <h6 class="text-warning"><i class="fas fa-edit"></i> Đề xuất hoa hồng
+                                                    của bạn</h6>
+                                                <div class="form-group mb-2">
+                                                    <label class="form-label">Phần trăm hoa hồng đề xuất (%)</label>
+                                                    <input type="number" id="counterOfferPercentage"
+                                                        class="form-control" min="0" max="100" step="0.1"
+                                                        placeholder="Ví dụ: 3.5">
+                                                    <div class="form-text">Nhập số từ 0 đến 100</div>
+                                                </div>
+                                                <div class="form-group mb-3">
+                                                    <label class="form-label">Lý do đề xuất</label>
+                                                    <textarea id="sellerResponse" class="form-control" rows="3"
+                                                        placeholder="Nhập lý do tại sao bạn đề xuất mức hoa hồng này..."></textarea>
+                                                </div>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-warning"
+                                                        onclick="submitCounterOffer()">
+                                                        <i class="fas fa-paper-plane"></i> Gửi đề xuất
+                                                    </button>
+                                                    <button type="button" class="btn btn-light"
+                                                        onclick="cancelNegotiation()">
+                                                        <i class="fas fa-times"></i> Hủy
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <h5><i class="fas fa-file-text"></i> Mô tả sản phẩm</h5>
+                            <div class="card">
+                                <div class="card-body">
+                                    <p th:text="${product.description}" class="mb-0">Description</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Auction Details if selling/sold -->
+                <div th:if="${auctionDetails != null and !auctionDetails.isEmpty()}" class="card mt-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-gavel"></i> Lịch sử đấu giá</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Thời gian</th>
+                                        <th>Người đấu giá</th>
+                                        <th>Giá đấu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="detail : ${auctionDetails}">
+                                        <td th:text="${detail.time}">Time</td>
+                                        <td th:text="${detail.user}">User</td>
+                                        <td
+                                            th:text="${#numbers.formatDecimal(detail.price, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                            Price</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Commission History -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-history"></i> Lịch sử thương lượng hoa hồng</h5>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${commissionHistory.isEmpty()}" class="text-center text-muted py-4">
+                            <i class="fas fa-info-circle fa-2x mb-2"></i>
+                            <p>Chưa có lịch sử thương lượng hoa hồng</p>
+                        </div>
+
+                        <div th:if="${!commissionHistory.isEmpty()}" class="commission-timeline">
+                            <div th:each="history : ${commissionHistory}" class="timeline-item">
+                                <div class="card mb-3">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div th:switch="${history.responseStatus}">
+                                                <span th:case="'PENDING'" class="badge bg-warning text-dark">
+                                                    <i class="fas fa-clock"></i> CHỜ PHẢN HỒI
+                                                </span>
+                                                <span th:case="'ACCEPTED'" class="badge bg-success">
+                                                    <i class="fas fa-check"></i> ĐÃ CHẤP NHẬN
+                                                </span>
+                                                <span th:case="'REJECTED'" class="badge bg-danger">
+                                                    <i class="fas fa-ban"></i> ĐÃ TỪ CHỐI
+                                                </span>
+                                                <span th:case="'COUNTER_OFFER'" class="badge bg-info">
+                                                    <i class="fas fa-handshake"></i> ĐỀ XUẤT NGƯỢC
+                                                </span>
+                                                <span th:case="*" class="badge bg-secondary">
+                                                    <i class="fas fa-question"></i> KHÔNG XÁC ĐỊNH
+                                                </span>
+                                            </div>
+                                            <small class="text-muted"
+                                                th:text="${#temporals.format(history.requestTime, 'dd/MM HH:mm')}">Time</small>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <strong>Admin yêu cầu:</strong>
+                                            <span class="text-primary fw-bold"
+                                                th:text="${history.commissionPercentage}">0</span>%
+                                        </div>
+
+                                        <div th:if="${history.adminNote}"
+                                            class="small text-muted mb-2 p-2 bg-light rounded"
+                                            th:text="'Ghi chú: ' + ${history.adminNote}">Note</div>
+
+                                        <div th:if="${history.responseTime != null}">
+                                            <hr class="my-2">
+                                            <div class="mb-1">
+                                                <strong>Phản hồi của bạn:</strong>
+                                                <span th:switch="${history.responseStatus}" class="fw-bold">
+                                                    <span th:case="'ACCEPTED'" class="text-success">Chấp nhận</span>
+                                                    <span th:case="'REJECTED'" class="text-danger">Từ chối</span>
+                                                    <span th:case="'COUNTER_OFFER'" class="text-warning">Đề xuất
+                                                        ngược</span>
+                                                    <span th:case="*" th:text="${history.responseStatus}">Other</span>
+                                                </span>
+                                            </div>
+
+                                            <div th:if="${history.counterOfferPercentage != null}" class="mb-1">
+                                                <strong>Mức đề xuất:</strong>
+                                                <span class="text-warning fw-bold"
+                                                    th:text="${history.counterOfferPercentage}">0</span>%
+                                            </div>
+
+                                            <div th:if="${history.sellerResponse}"
+                                                class="small text-muted mb-1 p-2 bg-light rounded"
+                                                th:text="'Lý do: ' + ${history.sellerResponse}">Reason</div>
+
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock"></i>
+                                                <span
+                                                    th:text="'Phản hồi lúc: ' + ${#temporals.format(history.responseTime, 'dd/MM HH:mm')}">Response
+                                                    time</span>
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Lấy product ID từ URL
+        function getProductId() {
+            const path = window.location.pathname;
+            const segments = path.split('/');
+            return segments[segments.length - 1];
+        }
+
+        // Chấp nhận hoa hồng
+        function acceptCommission() {
+            if (confirm('Bạn có chắc chắn chấp nhận mức hoa hồng này không?\n\nViệc chấp nhận sẽ áp dụng ngay và không thể hoàn tác.')) {
+                sendCommissionResponse('ACCEPTED', null, 'Đã chấp nhận mức hoa hồng được đề xuất');
+            }
+        }
+
+        // Hiện options khi từ chối
+        function showRejectOptions() {
+            document.getElementById('rejectOptions').style.display = 'block';
+        }
+
+        // Hiện form thương lượng
+        function showNegotiationForm() {
+            document.getElementById('negotiationForm').style.display = 'block';
+        }
+
+        // Hủy thương lượng
+        function cancelNegotiation() {
+            document.getElementById('negotiationForm').style.display = 'none';
+            document.getElementById('rejectOptions').style.display = 'none';
+
+            // Clear form
+            document.getElementById('counterOfferPercentage').value = '';
+            document.getElementById('sellerResponse').value = '';
+        }
+
+        // Từ chối cuối cùng - kết thúc thương lượng
+        function finalReject() {
+            if (confirm('Bạn có chắc chắn từ chối và kết thúc hoàn toàn việc thương lượng?\n\nHành động này không thể hoàn tác và sản phẩm sẽ không được bán qua hệ thống.')) {
+                sendCommissionResponse('REJECTED', null, 'Từ chối và kết thúc thương lượng');
+            }
+        }
+
+        // Gửi đề xuất ngược
+        function submitCounterOffer() {
+            const counterOffer = document.getElementById('counterOfferPercentage').value;
+            const reason = document.getElementById('sellerResponse').value;
+
+            // Validation
+            if (!counterOffer || isNaN(counterOffer)) {
+                alert('Vui lòng nhập phần trăm hoa hồng hợp lệ!');
+                document.getElementById('counterOfferPercentage').focus();
+                return;
+            }
+
+            const counterOfferNum = parseFloat(counterOffer);
+            if (counterOfferNum < 0 || counterOfferNum > 100) {
+                alert('Phần trăm hoa hồng phải từ 0 đến 100!');
+                document.getElementById('counterOfferPercentage').focus();
+                return;
+            }
+
+            if (!reason || reason.trim().length < 10) {
+                alert('Vui lòng nhập lý do đề xuất (ít nhất 10 ký tự)!');
+                document.getElementById('sellerResponse').focus();
+                return;
+            }
+
+            if (confirm(`Bạn có chắc chắn đề xuất mức hoa hồng ${counterOffer}% không?\n\nLý do: ${reason}`)) {
+                sendCommissionResponse('COUNTER_OFFER', counterOffer, reason);
+            }
+        }
+
+        // Gửi phản hồi hoa hồng
+        function sendCommissionResponse(responseStatus, counterOfferPercentage, sellerResponse) {
+            const productId = getProductId();
+
+            // Lấy CSRF token
+            const token = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+            const header = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+
+            if (!token) {
+                alert('Lỗi bảo mật: Không tìm thấy CSRF token. Vui lòng refresh trang.');
+                return;
+            }
+
+            // Prepare data
+            const formData = new FormData();
+            formData.append('responseStatus', responseStatus);
+            formData.append('sellerResponse', sellerResponse || '');
+
+            if (counterOfferPercentage) {
+                formData.append('counterOfferPercentage', counterOfferPercentage);
+            }
+
+            // Disable buttons to prevent double submission
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+
+            fetch(`/client/respond_commission/${productId}`, {
+                method: 'POST',
+                headers: {
+                    [header]: token
+                },
+                body: formData
+            })
+                .then(response => {
+                    if (response.ok) {
+                        return response.text();
+                    } else {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                })
+                .then(data => {
+                    // Success - redirect back to the same page to see updated data
+                    alert('Phản hồi đã được gửi thành công!');
+                    window.location.reload();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra khi gửi phản hồi: ' + error.message);
+
+                    // Re-enable buttons
+                    buttons.forEach(btn => btn.disabled = false);
+                });
+        }
+
+        // Auto-hide alerts after 5 seconds
+        document.addEventListener('DOMContentLoaded', function () {
+            const alerts = document.querySelectorAll('.alert-dismissible');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }, 5000);
+            });
+        });
+    </script>
+</body>
+
+</html>

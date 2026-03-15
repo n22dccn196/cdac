@@ -1,0 +1,65 @@
+<!DOCTYPE HTML>
+<html>
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    p {
+      text-align: center;
+      font-size: 60px;
+      margin-top: 0px;
+    }
+  </style>
+</head>
+
+<body>
+  <script>
+    function startCountdownTimer() {
+      var endTimeMillis = /*[[${auctionEndTimeMillis}]]*/ null;
+
+      if (endTimeMillis) {
+        var countdownTimer = setInterval(function () {
+          var now = new Date().getTime();
+          var distance = endTimeMillis - now;
+
+          if (distance < 0) {
+            clearInterval(countdownTimer);
+            document.getElementById("countdown_timer").innerHTML = "ĐÃ KẾT THÚC";
+            document.getElementById("countdown_timer").style.color = "#e74c3c";
+            return;
+          }
+
+          // Tính toán thời gian
+          var days = Math.floor(distance / (1000 * 60 * 60 * 24));
+          var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+          var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+          var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+          // Format hiển thị
+          var displayText = "";
+          if (days > 0) displayText += days + " ngày ";
+          if (hours > 0 || days > 0) displayText += hours + " giờ ";
+          displayText += minutes + " phút " + seconds + " giây";
+
+          document.getElementById("countdown_timer").innerHTML = displayText;
+
+          // Đổi màu theo thời gian còn lại
+          if (distance < 300000) { // < 5 phút
+            document.getElementById("countdown_timer").style.color = "#e74c3c";
+          } else if (distance < 3600000) { // < 1 giờ  
+            document.getElementById("countdown_timer").style.color = "#f39c12";
+          } else {
+            document.getElementById("countdown_timer").style.color = "#27ae60";
+          }
+
+        }, 1000);
+      }
+    }
+
+    $(document).ready(function () {
+      startCountdownTimer();
+    });
+  </script>
+</body>
+
+</html>

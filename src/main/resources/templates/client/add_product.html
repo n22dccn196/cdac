@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Đấu giá trực tuyến</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <!-- default header name is X-CSRF-TOKEN -->
+    <div th:if="${_csrf}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+     </div>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+
+        <div th:replace="~{fragments/navbar :: navbar}" role="navbar"></div>
+
+        <div class="container">
+            <div class="row col-md-8 offset-md-2">
+                <div class="card">
+                    <div th:if="${param.error}">
+                        <div class="alert alert-danger">Thêm tài sản thất bại.</div>
+                    </div>
+                    <div th:if="${param.success}">
+                        <div class="alert alert-info">Thêm tài sản thành công!</div>
+                    </div>
+                    <div class="card-header">
+                        <h2 class="text-center">Thêm tài sản</h2>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" role="form" th:action="@{/client/add_product}"
+                            enctype="multipart/form-data">
+                            <div class="form-group mb-3">
+                                <label class="form-label">Tên tài sản</label>
+                                <input class="form-control" id="name" name="name" placeholder="Nhập tên tài sản"
+                                    th:field="*{product.name}" type="name" />
+                                <p th:errors="*{product.name}" class="text-danger"
+                                    th:if="${#fields.hasErrors('product.name')}">
+                                </p>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="form-label">Phân loại</label>
+                                <select th:field="*{product.category}" id="category.name" name="category.name"
+                                    class="form-control">
+                                    <option value="Transport">Xe cộ</option>
+                                    <option value="Electronic">Đồ điện tử</option>
+                                    <option value="Cloth">Quần áo</option>
+                                    <option value="Entertainment">Giải trí, thể thao, sở thích</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="form-label">Mô tả sản phẩm</label>
+                                <textarea class="form-control" id="description" name="description"
+                                    placeholder="Nhập mô tả" th:field="*{product.description}"
+                                    type="description"></textarea>
+                                <p th:errors="*{product.description}" class="text-danger"
+                                    th:if="${#fields.hasErrors('product.description')}">
+                                </p>
+                            </div>
+                            <div class="form-group mb-3">
+                                <label class="form-label">Địa chỉ xem tài sản</label>
+                                <input class="form-control" id="product.address" name="product.address"
+                                    placeholder="Nhập địa chỉ" th:field="*{product.address}" type="text" />
+                                <p th:errors="*{product.address}" class="text-danger"
+                                    th:if="${#fields.hasErrors('product.address')}">
+                                </p>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="form-label">Giá khởi điểm</label>
+                                <input class="form-control money" id="start_price" name="start_price"
+                                    placeholder="Nhập giá khởi điểm" th:field="*{product.start_price}" type="number"
+                                    step="any" />
+                                <p th:errors="*{product.start_price}" class="text-danger"
+                                    th:if="${#fields.hasErrors('product.start_price')}">
+                                </p>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="form-label">Bước giá tối thiểu</label>
+                                <input class="form-control money" id="gap" name="gap"
+                                    placeholder="Nhập giá bước giá tối thiểu" th:field="*{product.gap}" type="number"
+                                    step="any" />
+                                <p th:errors="*{product.gap}" class="text-danger"
+                                    th:if="${#fields.hasErrors('product.gap')}">
+                                </p>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label class="form-label">Thời gian đấu giá</label>
+                                <select class="form-control" id="timeSelect">
+                                    <option value="1200">20 phút</option>
+                                    <option value="2400">40 phút</option>
+                                    <option value="10800">3 tiếng</option>
+                                    <option value="5">5 giây</option>
+                                    <option value="custom">Nhập thời gian tùy ý</option>
+                                </select>
+
+                                <!-- Input field cho thời gian tùy ý -->
+                                <div id="customTimeDiv" style="display: none; margin-top: 10px;">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <label>Nhập số phút:</label>
+                                            <input type="number" class="form-control" id="customMinutes" min="0.083"
+                                                step="0.001" placeholder="Ví dụ: 30">
+                                            <small class="text-muted">Tối thiểu 0.083 phút (5 giây)</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Hidden input để lưu giá trị thực tế -->
+                                <input type="hidden" id="actualTimeValue" th:field="*{product.time}">
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <input type="file" name="file" accept="image/*" class="form-control-file">
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <button class="btn btn-primary form-control " type="submit">Thêm tài sản</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const timeSelect = document.getElementById('timeSelect');
+        const customTimeDiv = document.getElementById('customTimeDiv');
+        const actualTimeValue = document.getElementById('actualTimeValue');
+        const customMinutes = document.getElementById('customMinutes');
+
+        // Xử lý khi thay đổi select
+        timeSelect.addEventListener('change', function () {
+            if (this.value === 'custom') {
+                customTimeDiv.style.display = 'block';
+                // Reset giá trị input
+                customMinutes.value = '';
+                actualTimeValue.value = '';
+            } else {
+                customTimeDiv.style.display = 'none';
+                actualTimeValue.value = this.value;
+            }
+        });
+
+        // Xử lý khi nhập thời gian tùy ý
+        customMinutes.addEventListener('input', function () {
+            const minutes = parseFloat(this.value) || 0;
+            const seconds = Math.round(minutes * 60);
+
+            // Tối thiểu 5 giây
+            actualTimeValue.value = Math.max(5, seconds);
+        });
+
+        // Khởi tạo giá trị ban đầu
+        if (timeSelect.value && timeSelect.value !== 'custom') {
+            actualTimeValue.value = timeSelect.value;
+        } else {
+            // Nếu chưa chọn gì, mặc định chọn option đầu tiên
+            timeSelect.value = '1200';
+            actualTimeValue.value = '1200';
+        }
+    });
+</script>
+
+</html>

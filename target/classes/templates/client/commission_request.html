@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Yêu cầu hoa hồng</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+</head>
+
+<body>
+    <div class="container mt-4">
+        <div class="card">
+            <div class="card-header">
+                <h3>Yêu cầu hoa hồng cho sản phẩm</h3>
+                <h5 th:text="${product.name}"></h5>
+            </div>
+            <div class="card-body">
+                <!-- Commission History -->
+                <div class="mb-4">
+                    <h5>Lịch sử thương lượng</h5>
+                    <div th:each="history : ${commissionHistory}" class="card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <span class="badge"
+                                    th:classappend="${history.responseStatus == 'PENDING'} ? 'badge-warning' : 
+                                                     ${history.responseStatus == 'ACCEPTED'} ? 'badge-success' : 
+                                                     ${history.responseStatus == 'REJECTED'} ? 'badge-danger' : 
+                                                     ${history.responseStatus == 'COUNTER_OFFER'} ? 'badge-info' : 'badge-secondary'"
+                                    th:text="${history.responseStatus}"></span>
+                                <small th:text="${#temporals.format(history.requestTime, 'dd/MM/yyyy HH:mm')}"></small>
+                            </div>
+                            <p><strong>Admin yêu cầu:</strong> <span th:text="${history.commissionPercentage}"></span>%
+                            </p>
+                            <p th:if="${history.adminNote}" th:text="'Ghi chú: ' + ${history.adminNote}"></p>
+                            <div th:if="${history.responseTime}">
+                                <p><strong>Phản hồi của bạn:</strong> <span th:text="${history.responseStatus}"></span>
+                                </p>
+                                <p th:if="${history.sellerResponse}" th:text="'Lý do: ' + ${history.sellerResponse}">
+                                </p>
+                                <p th:if="${history.counterOfferPercentage}"
+                                    th:text="'Đề xuất: ' + ${history.counterOfferPercentage} + '%'"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current pending request response form -->
+                <div th:if="${product.status == 'COMMISSION_PENDING'}">
+                    <form method="post" th:action="@{'/client/respond_commission/' + ${product.id}}"
+                        th:object="${response}">
+                        <div class="form-group">
+                            <label>Phản hồi</label>
+                            <select th:field="*{responseStatus}" class="form-control"
+                                onchange="toggleCounterOffer(this.value)">
+                                <option value="">-- Chọn phản hồi --</option>
+                                <option value="ACCEPTED">Chấp nhận</option>
+                                <option value="REJECTED">Từ chối</option>
+                                <option value="COUNTER_OFFER">Đề xuất ngược</option>
+                            </select>
+                        </div>
+
+                        <div id="counterOfferDiv" style="display: none;" class="form-group">
+                            <label>Phần trăm hoa hồng đề xuất (%)</label>
+                            <input type="number" th:field="*{counterOfferPercentage}" class="form-control" min="0"
+                                max="100" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Lý do / Ghi chú</label>
+                            <textarea th:field="*{sellerResponse}" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Gửi phản hồi</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleCounterOffer(value) {
+            const counterOfferDiv = document.getElementById('counterOfferDiv');
+            if (value === 'COUNTER_OFFER') {
+                counterOfferDiv.style.display = 'block';
+            } else {
+                counterOfferDiv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>

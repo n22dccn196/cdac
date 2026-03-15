@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết tài sản chưa thanh toán - Admin</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .detail-container {
+            padding: 20px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #007bff;
+        }
+
+        .bidder-item {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .bidder-current {
+            background: #d4edda;
+            border-color: #28a745;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.2);
+        }
+
+        .bidder-next {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+        }
+
+        .bidder-normal {
+            background: #f8f9fa;
+        }
+
+        .bidder-transferred {
+            background: #f8d7da;
+            border-color: #dc3545;
+            opacity: 0.7;
+        }
+
+        .price-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .price-current {
+            color: #28a745;
+        }
+
+        .price-next {
+            color: #17a2b8;
+        }
+
+        .price-normal {
+            color: #6c757d;
+        }
+
+        .transfer-history {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .transfer-form {
+            background: #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px dashed #adb5bd;
+        }
+
+        .urgency-badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .urgency-urgent {
+            background: #dc3545;
+            color: white;
+        }
+
+        .urgency-overdue {
+            background: #ffc107;
+            color: #856404;
+        }
+
+        .urgency-normal {
+            background: #6c757d;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/admin_navbar :: navbar" role="navbar"></div>
+
+        <div class="detail-container">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-file-alt"></i> Chi tiết tài sản chưa thanh toán</h2>
+                <a href="/admin/unpaid-assets" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Quay lại
+                </a>
+            </div>
+
+            <div class="row">
+                <!-- Left Column -->
+                <div class="col-lg-8">
+                    <!-- Product Information -->
+                    <div class="info-card">
+                        <h4><i class="fas fa-box"></i> Thông tin sản phẩm</h4>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <img th:src="'/static/uploads/' + ${asset.product.image}" class="img-fluid rounded"
+                                    alt="Product image">
+                            </div>
+                            <div class="col-md-8">
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <td><strong>Tên sản phẩm:</strong></td>
+                                        <td th:text="${asset.product.name}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Mã sản phẩm:</strong></td>
+                                        <td th:text="${asset.product.id}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Mô tả:</strong></td>
+                                        <td th:text="${asset.product.description}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Người bán:</strong></td>
+                                        <td th:text="${asset.product.seller.name}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Thời gian từ khi kết thúc:</strong></td>
+                                        <td>
+                                            <span th:text="${asset.daysSinceAuctionEnd}"></span> ngày
+                                            <span class="urgency-badge ml-2"
+                                                th:class="'urgency-badge ' + (${asset.urgent} ? 'urgency-urgent' : (${asset.overdue} ? 'urgency-overdue' : 'urgency-normal'))">
+                                                <span th:if="${asset.urgent}">Khẩn cấp</span>
+                                                <span th:if="${asset.overdue and !asset.urgent}">Quá hạn</span>
+                                                <span th:if="${!asset.overdue and !asset.urgent}">Bình thường</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Status -->
+                    <div class="info-card" th:if="${asset.paymentRequest != null}">
+                        <h4><i class="fas fa-credit-card"></i> Trạng thái thanh toán</h4>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Mã yêu cầu:</strong></td>
+                                <td th:text="${asset.paymentRequest.id}"></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Thời gian gửi:</strong></td>
+                                <td
+                                    th:text="${#temporals.format(asset.paymentRequest.requestTime, 'dd/MM/yyyy HH:mm:ss')}">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Trạng thái:</strong></td>
+                                <td>
+                                    <span th:if="${asset.paymentRequest.paymentStatus.name() == 'PENDING'}"
+                                        class="badge badge-warning">Đang chờ xử lý</span>
+                                    <span th:if="${asset.paymentRequest.paymentStatus.name() == 'REJECTED'}"
+                                        class="badge badge-danger">Đã từ chối</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${asset.paymentRequest.paymentProofNote != null}">
+                                <td><strong>Ghi chú thanh toán:</strong></td>
+                                <td th:text="${asset.paymentRequest.paymentProofNote}"></td>
+                            </tr>
+                            <tr th:if="${asset.paymentRequest.adminNote != null}">
+                                <td><strong>Ghi chú admin:</strong></td>
+                                <td th:text="${asset.paymentRequest.adminNote}"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Transfer History -->
+                    <div class="info-card" th:if="${!asset.transferHistory.isEmpty()}">
+                        <h4><i class="fas fa-history"></i> Lịch sử chuyển đổi</h4>
+                        <div th:each="transfer : ${asset.transferHistory}" class="transfer-history">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <strong>Lần <span th:text="${transfer.transferOrder}"></span>:</strong>
+                                    Từ <span th:text="${transfer.originalWinner.name}"></span>
+                                    → <span th:text="${transfer.newWinner.name}"></span>
+                                    <br>
+                                    <small class="text-muted">
+                                        Giá: <span
+                                            th:text="${#numbers.formatDecimal(transfer.originalPrice, 0, 'COMMA', 0, 'POINT')}"></span>
+                                        VNĐ
+                                        → <span
+                                            th:text="${#numbers.formatDecimal(transfer.newPrice, 0, 'COMMA', 0, 'POINT')}"></span>
+                                        VNĐ
+                                    </small>
+                                    <br>
+                                    <small class="text-muted">
+                                        Lý do: <span th:text="${transfer.transferReason}"></span>
+                                    </small>
+                                </div>
+                                <div class="col-md-4 text-right">
+                                    <small class="text-muted">
+                                        <span
+                                            th:text="${#temporals.format(transfer.transferTime, 'dd/MM/yyyy HH:mm')}"></span>
+                                        <br>
+                                        Bởi: <span th:text="${transfer.transferredBy.name}"></span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- All Bidders -->
+                    <div class="info-card">
+                        <h4><i class="fas fa-users"></i> Danh sách người đấu giá</h4>
+                        <small class="text-muted mb-3 d-block">Sắp xếp theo giá từ cao xuống thấp</small>
+
+                        <div th:each="bidder, iterStat : ${asset.allBidders}">
+                            <div class="bidder-item"
+                                th:class="'bidder-item ' + 
+                                          (${iterStat.index == asset.transferCount} ? 'bidder-current' : 
+                                           (${iterStat.index == asset.transferCount + 1} ? 'bidder-next' : 
+                                            (${iterStat.index < asset.transferCount} ? 'bidder-transferred' : 'bidder-normal')))">
+                                <div class="row align-items-center">
+                                    <div class="col-md-1 text-center">
+                                        <strong th:text="${iterStat.index + 1}"></strong>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <strong th:text="${bidder.user}"></strong>
+                                        <div>
+                                            <span th:if="${iterStat.index == asset.transferCount}"
+                                                class="badge badge-success">Winner hiện tại</span>
+                                            <span th:if="${iterStat.index == asset.transferCount + 1}"
+                                                class="badge badge-info">Người tiếp theo</span>
+                                            <span th:if="${iterStat.index < asset.transferCount}"
+                                                class="badge badge-danger">Đã bỏ qua</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="price-display"
+                                            th:class="'price-display ' + 
+                                                      (${iterStat.index == asset.transferCount} ? 'price-current' : 
+                                                       (${iterStat.index == asset.transferCount + 1} ? 'price-next' : 'price-normal'))">
+                                            <span
+                                                th:text="${#numbers.formatDecimal(bidder.price, 0, 'COMMA', 0, 'POINT')}"></span>
+                                            VNĐ
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-right">
+                                        <small class="text-muted" th:text="${bidder.time}"></small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Actions -->
+                <div class="col-lg-4">
+                    <!-- Transfer Action -->
+                    <div class="transfer-form" th:if="${asset.hasNextBidder}">
+                        <h5><i class="fas fa-exchange-alt"></i> Chuyển cho người tiếp theo</h5>
+
+                        <div class="alert alert-warning">
+                            <small>
+                                <strong>Sẽ chuyển từ:</strong><br>
+                                <span th:text="${asset.currentWinner.user}"></span>
+                                (<span
+                                    th:text="${#numbers.formatDecimal(asset.currentWinner.price, 0, 'COMMA', 0, 'POINT')}"></span>
+                                VNĐ)
+                                <br><br>
+                                <strong>Đến:</strong><br>
+                                <span th:text="${asset.nextBidder.user}"></span>
+                                (<span
+                                    th:text="${#numbers.formatDecimal(asset.nextBidder.price, 0, 'COMMA', 0, 'POINT')}"></span>
+                                VNĐ)
+                            </small>
+                        </div>
+
+                        <form th:action="@{'/admin/unpaid-assets/' + ${asset.product.id} + '/transfer'}" method="POST">
+                            <div class="form-group">
+                                <label for="reason">Lý do chuyển đổi:</label>
+                                <textarea class="form-control" name="reason" rows="4" required
+                                    placeholder="Ví dụ: Người thắng không thanh toán sau 7 ngày. Đã gửi thông báo nhưng không có phản hồi.">Người thắng không thanh toán sau thời gian quy định.</textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-danger btn-block"
+                                onclick="return confirm('Bạn có chắc chắn muốn chuyển sản phẩm này cho người đấu giá tiếp theo? Hành động này không thể hoàn tác.')">
+                                <i class="fas fa-exchange-alt"></i> Xác nhận chuyển đổi
+                            </button>
+                        </form>
+                    </div>
+
+                    <div th:if="${!asset.hasNextBidder}" class="alert alert-info">
+                        <h6><i class="fas fa-info-circle"></i> Không thể chuyển đổi</h6>
+                        <p class="mb-0">Đã hết người đấu giá để chuyển đổi hoặc chỉ có 1 người tham gia đấu giá.</p>
+                    </div>
+
+                    <!-- Quick Info -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6><i class="fas fa-info-circle"></i> Thông tin nhanh</h6>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-sm">
+                                <tr>
+                                    <td>Tổng người đấu giá:</td>
+                                    <td><strong th:text="${asset.allBidders.size()}"></strong></td>
+                                </tr>
+                                <tr>
+                                    <td>Đã chuyển:</td>
+                                    <td><strong th:text="${asset.transferCount}"></strong> lần</td>
+                                </tr>
+                                <tr>
+                                    <td>Còn lại:</td>
+                                    <td><strong th:text="${asset.allBidders.size() - asset.transferCount - 1}"></strong>
+                                        người</td>
+                                </tr>
+                                <tr>
+                                    <td>Thời gian chờ:</td>
+                                    <td>
+                                        <strong th:text="${asset.daysSinceAuctionEnd}"></strong> ngày
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Related Actions -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6><i class="fas fa-tools"></i> Hành động khác</h6>
+                        </div>
+                        <div class="card-body">
+                            <a th:href="@{'/auction/' + ${asset.product.id}}"
+                                class="btn btn-outline-primary btn-sm btn-block mb-2">
+                                <i class="fas fa-eye"></i> Xem trang đấu giá
+                            </a>
+                            <a th:if="${asset.paymentRequest != null}"
+                                th:href="@{'/admin/payment-requests/' + ${asset.paymentRequest.id}}"
+                                class="btn btn-outline-warning btn-sm btn-block mb-2">
+                                <i class="fas fa-credit-card"></i> Xem yêu cầu thanh toán
+                            </a>
+                            <button onclick="window.location.reload()" class="btn btn-outline-info btn-sm btn-block">
+                                <i class="fas fa-sync-alt"></i> Làm mới
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Trạng thái thanh toán</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .status-container {
+            max-width: 700px;
+            margin: 50px auto;
+            padding: 40px;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .status-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .status-pending .status-icon {
+            color: #ffc107;
+            animation: pulse 2s infinite;
+        }
+
+        .status-confirmed .status-icon {
+            color: #28a745;
+        }
+
+        .status-rejected .status-icon {
+            color: #dc3545;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .request-details {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 30px 0;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .admin-note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .payment-note {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/navbar :: navbar" role="navbar"></div>
+
+        <div class="status-container">
+            <!-- Status Header -->
+            <div class="status-header"
+                th:class="${'status-header status-' + #strings.toLowerCase(paymentRequest.paymentStatus)}">
+
+                <!-- Pending Status -->
+                <div th:if="${paymentRequest.paymentStatus.name() == 'PENDING'}" class="status-pending">
+                    <div class="status-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h2 style="color: #ffc107;">Đang chờ xử lý</h2>
+                    <p class="lead">Yêu cầu thanh toán của bạn đang được admin xem xét</p>
+                </div>
+
+                <!-- Confirmed Status -->
+                <div th:if="${paymentRequest.paymentStatus.name() == 'CONFIRMED'}" class="status-confirmed">
+                    <div class="status-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h2 style="color: #28a745;">Đã xác nhận thanh toán</h2>
+                    <p class="lead">Admin đã xác nhận bạn đã thanh toán thành công!</p>
+                </div>
+
+                <!-- Rejected Status -->
+                <div th:if="${paymentRequest.paymentStatus.name() == 'REJECTED'}" class="status-rejected">
+                    <div class="status-icon">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <h2 style="color: #dc3545;">Yêu cầu bị từ chối</h2>
+                    <p class="lead">Admin chưa thể xác nhận thanh toán của bạn</p>
+                </div>
+            </div>
+
+            <!-- Request Details -->
+            <div class="request-details">
+                <h5 class="mb-3"><i class="fas fa-info-circle"></i> Chi tiết yêu cầu</h5>
+
+                <div class="detail-row">
+                    <span><strong>Mã yêu cầu:</strong></span>
+                    <span th:text="${paymentRequest.id}"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Sản phẩm:</strong></span>
+                    <span th:text="${paymentRequest.product.name}"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Số tiền:</strong></span>
+                    <span
+                        th:text="${#numbers.formatDecimal(paymentRequest.winningPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Thời gian gửi:</strong></span>
+                    <span th:text="${#temporals.format(paymentRequest.requestTime, 'dd/MM/yyyy HH:mm:ss')}"></span>
+                </div>
+
+                <div class="detail-row" th:if="${paymentRequest.processedTime != null}">
+                    <span><strong>Thời gian xử lý:</strong></span>
+                    <span th:text="${#temporals.format(paymentRequest.processedTime, 'dd/MM/yyyy HH:mm:ss')}"></span>
+                </div>
+
+                <div class="detail-row" th:if="${paymentRequest.processedBy != null}">
+                    <span><strong>Xử lý bởi:</strong></span>
+                    <span th:text="${paymentRequest.processedBy.name}"></span>
+                </div>
+            </div>
+
+            <!-- Payment Note -->
+            <div class="payment-note" th:if="${paymentRequest.paymentProofNote != null}">
+                <h6><i class="fas fa-sticky-note"></i> Thông tin thanh toán bạn đã cung cấp:</h6>
+                <p class="mb-0" th:text="${paymentRequest.paymentProofNote}" style="white-space: pre-line;"></p>
+            </div>
+
+            <!-- Admin Note -->
+            <div class="admin-note" th:if="${paymentRequest.adminNote != null}">
+                <h6><i class="fas fa-user-shield"></i> Ghi chú từ admin:</h6>
+                <p class="mb-0" th:text="${paymentRequest.adminNote}"></p>
+            </div>
+
+            <!-- Next Steps based on status -->
+            <div class="alert alert-info" th:if="${paymentRequest.paymentStatus.name() == 'PENDING'}">
+                <h6><i class="fas fa-info-circle"></i> Vui lòng chờ:</h6>
+                <p class="mb-0">
+                    Admin đang kiểm tra thông tin thanh toán. Quá trình này thường mất 1-2 giờ trong giờ làm việc.
+                    Trang này sẽ tự động cập nhật trạng thái.
+                </p>
+            </div>
+
+            <div class="alert alert-success" th:if="${paymentRequest.paymentStatus.name() == 'CONFIRMED'}">
+                <h6><i class="fas fa-check-circle"></i> Thanh toán thành công!</h6>
+                <p class="mb-2">
+                    Bây giờ bạn có thể liên hệ với người bán để thỏa thuận về việc nhận sản phẩm:
+                </p>
+                <p class="mb-0">
+                    <strong>Người bán:</strong> <span th:text="${paymentRequest.product.seller.name}"></span><br>
+                    <strong>Địa chỉ xem sản phẩm:</strong> <span th:text="${paymentRequest.product.address}"></span>
+                </p>
+            </div>
+
+            <div class="alert alert-danger" th:if="${paymentRequest.paymentStatus.name() == 'REJECTED'}">
+                <h6><i class="fas fa-exclamation-triangle"></i> Cần xử lý:</h6>
+                <p class="mb-0">
+                    Vui lòng kiểm tra lại thông tin thanh toán hoặc liên hệ admin để được hỗ trợ.
+                    Bạn có thể thực hiện thanh toán lại nếu cần thiết.
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="text-center mt-4">
+                <button onclick="window.location.reload()" class="btn btn-info mr-3">
+                    <i class="fas fa-sync-alt"></i> Cập nhật trạng thái
+                </button>
+                <a href="/" class="btn btn-primary mr-3">
+                    <i class="fas fa-home"></i> Về trang chủ
+                </a>
+                <a th:href="@{'/auction/' + ${paymentRequest.product.id}}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Về trang đấu giá
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Auto refresh every 30 seconds if status is PENDING
+        $(document).ready(function () {
+            var status = '[[${paymentRequest.paymentStatus.name()}]]';
+            if (status === 'PENDING') {
+                setInterval(function () {
+                    console.log('Auto refreshing status...');
+                    window.location.reload();
+                }, 30000);
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - Đấu giá trực tuyến</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .chart-container::before {
+            content: '';
+            display: block;
+            padding-top: 100%;
+            /* 1:1 aspect ratio */
+        }
+
+        .chart-container canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100% !important;
+            height: 100% !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div th:replace="~{fragments/admin_navbar :: navbar}"></div>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-12">
+                <h1 class="text-center mb-4">Admin Dashboard</h1>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5 class="card-title">Tổng người dùng</h5>
+                                <h2 th:text="${totalUsers}">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-users fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card text-white bg-success">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5 class="card-title">Tổng tài sản</h5>
+                                <h2 th:text="${totalProducts}">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-box fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card text-white bg-warning">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5 class="card-title">Chờ duyệt</h5>
+                                <h2 th:text="${pendingProducts}">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-clock fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card text-white bg-info">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5 class="card-title">Đang bán</h5>
+                                <h2 th:text="${sellingProducts}">0</h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-gavel fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Statistics -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Thống kê tài sản theo trạng thái</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Trạng thái</th>
+                                    <th>Số lượng</th>
+                                    <th>Tỷ lệ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge bg-warning">Chờ duyệt</span></td>
+                                    <td th:text="${pendingProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (pendingProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-success">Đã duyệt</span></td>
+                                    <td th:text="${approvedProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (approvedProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-primary">Đang bán</span></td>
+                                    <td th:text="${sellingProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (sellingProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-secondary">Đã bán</span></td>
+                                    <td th:text="${soldProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (soldProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Category Statistics Table -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5>Thống kê theo phân loại</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Phân loại</th>
+                                    <th>Số lượng</th>
+                                    <th>Tỷ lệ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge" style="background-color: #FF6384; color: white;">Xe
+                                            cộ</span></td>
+                                    <td th:text="${transportProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (transportProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge" style="background-color: #36A2EB; color: white;">Đồ điện
+                                            tử</span></td>
+                                    <td th:text="${electronicProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (electronicProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge" style="background-color: #FFCE56; color: black;">Quần
+                                            áo</span></td>
+                                    <td th:text="${clothProducts}">0</td>
+                                    <td
+                                        th:text="${totalProducts > 0 ? (clothProducts * 100 / totalProducts) + '%' : '0%'}">
+                                        0%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Thống kê phân loại tài sản</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Third row with quick actions -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Thao tác nhanh</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <a href="/admin/products" class="btn btn-primary w-100">
+                                    <i class="fas fa-box"></i> Quản lý tài sản
+                                </a>
+                            </div>
+                            <div class="col-md-4">
+                                <a href="/admin/accounts" class="btn btn-success w-100">
+                                    <i class="fas fa-user-cog"></i> Quản lý tài khoản
+                                </a>
+                            </div>
+                            <div class="col-md-4">
+                                <a href="/admin/clients" class="btn btn-info w-100">
+                                    <i class="fas fa-users"></i> Quản lý khách hàng
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FontAwesome for icons -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+    <script th:inline="javascript">
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', function () {
+            Chart.register(ChartDataLabels);
+
+            // Lấy giá trị thực từ Thymeleaf
+            const transportCount = [[${ transportProducts }]];
+            const electronicCount = [[${ electronicProducts }]];
+            const clothCount = [[${ clothProducts }]];
+
+            // Use test data if all values are 0
+            const hasData = transportCount > 0 || electronicCount > 0 || clothCount > 0;
+            const chartData = hasData ?
+                [transportCount, electronicCount, clothCount] :
+                [5, 3, 2]; // Test data
+
+            try {
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'pie',
+                    plugins: [ChartDataLabels],
+                    data: {
+                        labels: ['Xe cộ', 'Đồ điện tử', 'Quần áo'],
+                        datasets: [{
+                            data: chartData,
+                            backgroundColor: [
+                                '#FF6384',
+                                '#36A2EB',
+                                '#FFCE56'
+                            ],
+                            borderColor: [
+                                '#ffffff',
+                                '#ffffff',
+                                '#ffffff'
+                            ],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Phân bố tài sản theo phân loại',
+                                font: {
+                                    size: 16
+                                }
+                            },
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    font: {
+                                        size: 12
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const label = context.label || '';
+                                        const value = context.raw;
+                                        const total = context.dataset.data.reduce((sum, val) => sum + val, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return label + ': ' + value + ' (' + percentage + '%)';
+                                    }
+                                }
+                            },
+                            datalabels: {
+                                display: true,
+                                color: 'white',
+                                font: {
+                                    weight: 'bold',
+                                    size: 14
+                                },
+                                formatter: function (value, context) {
+                                    const total = context.dataset.data.reduce((sum, val) => sum + val, 0);
+                                    if (total === 0 || value === 0) return '';
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return percentage + '%';
+                                }
+                            }
+                        },
+                        layout: {
+                            padding: 20
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error creating chart:', error);
+                // Fallback: create simple chart without plugins
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Xe cộ', 'Đồ điện tử', 'Quần áo'],
+                        datasets: [{
+                            data: chartData,
+                            backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

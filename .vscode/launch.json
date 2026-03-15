@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-MyAuctionApplication<my-auction>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "vn.ptithcm.e22.myauction.MyAuctionApplication",
+            "projectName": "my-auction",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}

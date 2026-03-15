@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Tài sản chưa thanh toán - Admin</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .unpaid-container {
+            padding: 20px;
+        }
+
+        .urgency-urgent {
+            border-left: 5px solid #dc3545;
+            background-color: #f8d7da;
+        }
+
+        .urgency-overdue {
+            border-left: 5px solid #ffc107;
+            background-color: #fff3cd;
+        }
+
+        .urgency-normal {
+            border-left: 5px solid #6c757d;
+        }
+
+        .bidder-list {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .current-winner {
+            background: #28a745;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+
+        .next-bidder {
+            background: #007bff;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+
+        .transfer-count {
+            background: #6f42c1;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+        }
+
+        .days-indicator {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .days-urgent {
+            background: #dc3545;
+            color: white;
+        }
+
+        .days-overdue {
+            background: #ffc107;
+            color: #856404;
+        }
+
+        .days-normal {
+            background: #e9ecef;
+            color: #6c757d;
+        }
+
+        .transfer-form {
+            background: #f1f3f4;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            border: 2px dashed #dee2e6;
+        }
+
+        .asset-image {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/admin_navbar :: navbar" role="navbar"></div>
+
+        <div class="unpaid-container">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-exclamation-triangle"></i> Tài sản chưa thanh toán</h2>
+                <button onclick="window.location.reload()" class="btn btn-info">
+                    <i class="fas fa-sync-alt"></i> Làm mới
+                </button>
+            </div>
+
+            <!-- Alert Messages -->
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+                <button type="button" class="close" data-dismiss="alert">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-triangle"></i> <span th:text="${error}"></span>
+                <button type="button" class="close" data-dismiss="alert">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-white bg-danger">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-fire"></i> Khẩn cấp
+                            </h5>
+                            <h2 class="card-text" th:text="${urgentCount}">0</h2>
+                            <small>Quá 7 ngày</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-warning">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-clock"></i> Quá hạn
+                            </h5>
+                            <h2 class="card-text" th:text="${overdueCount}">0</h2>
+                            <small>Quá 3 ngày</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-secondary">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-list"></i> Tổng cộng
+                            </h5>
+                            <h2 class="card-text" th:text="${totalCount}">0</h2>
+                            <small>Tài sản chưa thanh toán</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-info">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-percentage"></i> Tỷ lệ
+                            </h5>
+                            <h2 class="card-text"
+                                th:text="${totalCount > 0 ? (urgentCount * 100 / totalCount) + '%' : '0%'}">0%</h2>
+                            <small>Tài sản khẩn cấp</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unpaid Assets List -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Danh sách tài sản chưa thanh toán</h5>
+                    <small class="text-muted">Sắp xếp theo mức độ khẩn cấp</small>
+                </div>
+                <div class="card-body">
+                    <div th:if="${!unpaidAssets.isEmpty()}">
+                        <div th:each="asset : ${unpaidAssets}"
+                            th:class="'card mb-3 ' + (${asset.urgent} ? 'urgency-urgent' : (${asset.overdue} ? 'urgency-overdue' : 'urgency-normal'))">
+                            <div class="card-body">
+                                <div class="row">
+                                    <!-- Product Image -->
+                                    <div class="col-md-2">
+                                        <img th:src="'/static/uploads/' + ${asset.product.image}" class="asset-image"
+                                            alt="Product image">
+                                    </div>
+
+                                    <!-- Product Info -->
+                                    <div class="col-md-4">
+                                        <h5 th:text="${asset.product.name}"></h5>
+                                        <p class="text-muted mb-1" th:text="${asset.product.description}"></p>
+                                        <small class="text-muted">ID: <span
+                                                th:text="${asset.product.id}"></span></small>
+                                        <br>
+                                        <span class="days-indicator"
+                                            th:class="'days-indicator ' + (${asset.urgent} ? 'days-urgent' : (${asset.overdue} ? 'days-overdue' : 'days-normal'))">
+                                            <span th:text="${asset.daysSinceAuctionEnd}"></span> ngày
+                                        </span>
+                                        <span th:if="${asset.transferCount > 0}" class="transfer-count ml-2">
+                                            Đã chuyển <span th:text="${asset.transferCount}"></span> lần
+                                        </span>
+                                    </div>
+
+                                    <!-- Current Winner -->
+                                    <div class="col-md-3">
+                                        <strong>Winner hiện tại:</strong>
+                                        <div th:if="${asset.currentWinner != null}">
+                                            <span th:text="${asset.currentWinner.user}"></span>
+                                            <span class="current-winner">Hiện tại</span>
+                                            <br>
+                                            <strong class="text-danger"
+                                                th:text="${#numbers.formatDecimal(asset.currentWinner.price, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></strong>
+                                            <br>
+                                            <small class="text-muted" th:text="${asset.currentWinner.time}"></small>
+                                        </div>
+
+                                        <!-- Payment Status -->
+                                        <div class="mt-2">
+                                            <strong>Trạng thái:</strong>
+                                            <span th:if="${asset.paymentStatus == 'NONE'}"
+                                                class="badge badge-secondary">Chưa có yêu cầu</span>
+                                            <span th:if="${asset.paymentStatus == 'PENDING'}"
+                                                class="badge badge-warning">Đang chờ</span>
+                                            <span th:if="${asset.paymentStatus == 'REJECTED'}"
+                                                class="badge badge-danger">Đã từ chối</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Actions -->
+                                    <div class="col-md-3">
+                                        <div class="text-right">
+                                            <a th:href="@{'/admin/unpaid-assets/' + ${asset.product.id}}"
+                                                class="btn btn-info btn-sm mb-2 d-block">
+                                                <i class="fas fa-eye"></i> Chi tiết
+                                            </a>
+
+                                            <!-- Transfer Button -->
+                                            <div th:if="${asset.hasNextBidder}">
+                                                <button class="btn btn-warning btn-sm d-block mb-2"
+                                                    onclick="showTransferForm(this)"
+                                                    th:data-product-id="${asset.product.id}"
+                                                    th:data-current-winner="${asset.currentWinner.user}"
+                                                    th:data-next-bidder="${asset.nextBidder.user}"
+                                                    th:data-next-price="${asset.nextBidder.price}">
+                                                    <i class="fas fa-exchange-alt"></i> Chuyển cho người tiếp theo
+                                                </button>
+                                            </div>
+
+                                            <div th:if="${!asset.hasNextBidder}" class="text-muted">
+                                                <small>Không còn người đấu giá</small>
+                                            </div>
+                                        </div>
+
+                                        <!-- Next Bidder Info -->
+                                        <div th:if="${asset.nextBidder != null}" class="text-right mt-2">
+                                            <small class="text-muted">Người tiếp theo:</small><br>
+                                            <strong th:text="${asset.nextBidder.user}"></strong>
+                                            <span class="next-bidder">Tiếp theo</span>
+                                            <br>
+                                            <small class="text-success"
+                                                th:text="${#numbers.formatDecimal(asset.nextBidder.price, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Transfer Form (Hidden) -->
+                                <div class="transfer-form" style="display: none;"
+                                    th:id="'transfer-form-' + ${asset.product.id}">
+                                    <h6><i class="fas fa-exchange-alt"></i> Chuyển sản phẩm cho người đấu giá tiếp theo
+                                    </h6>
+                                    <form th:action="@{'/admin/unpaid-assets/' + ${asset.product.id} + '/transfer'}"
+                                        method="POST">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <div class="form-group">
+                                                    <label for="reason">Lý do chuyển đổi:</label>
+                                                    <textarea class="form-control" name="reason" rows="2" required
+                                                        placeholder="Ví dụ: Người thắng không thanh toán sau 7 ngày"></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label>&nbsp;</label>
+                                                <div>
+                                                    <button type="submit" class="btn btn-danger btn-sm mr-2"
+                                                        onclick="return confirm('Bạn có chắc chắn muốn chuyển sản phẩm này cho người đấu giá tiếp theo?')">
+                                                        <i class="fas fa-check"></i> Xác nhận chuyển
+                                                    </button>
+                                                    <button type="button" class="btn btn-secondary btn-sm"
+                                                        onclick="hideTransferForm(this)">
+                                                        <i class="fas fa-times"></i> Hủy
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div th:if="${unpaidAssets.isEmpty()}" class="text-center py-5">
+                        <i class="fas fa-check-circle" style="font-size: 4rem; color: #28a745;"></i>
+                        <h4 class="mt-3 text-success">Tuyệt vời! Không có tài sản chưa thanh toán</h4>
+                        <p class="text-muted">Tất cả người thắng đấu giá đều đã thanh toán đúng hạn</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        function showTransferForm(button) {
+            const productId = button.getAttribute('data-product-id');
+            const currentWinner = button.getAttribute('data-current-winner');
+            const nextBidder = button.getAttribute('data-next-bidder');
+            const nextPrice = parseFloat(button.getAttribute('data-next-price'));
+
+            const form = document.getElementById('transfer-form-' + productId);
+            form.style.display = 'block';
+
+            // Pre-fill reason
+            const textarea = form.querySelector('textarea[name="reason"]');
+            textarea.value = `Người thắng "${currentWinner}" không thanh toán. Chuyển cho "${nextBidder}" với giá ${nextPrice.toLocaleString()} VNĐ.`;
+
+            // Hide button
+            button.style.display = 'none';
+        }
+
+        function hideTransferForm(button) {
+            const form = button.closest('.transfer-form');
+            const productId = form.id.replace('transfer-form-', '');
+            const transferButton = document.querySelector(`[data-product-id="${productId}"]`);
+
+            form.style.display = 'none';
+            transferButton.style.display = 'block';
+        }
+
+        // Auto refresh every 2 minutes
+        setInterval(function () {
+            window.location.reload();
+        }, 120000);
+    </script>
+</body>
+
+</html>

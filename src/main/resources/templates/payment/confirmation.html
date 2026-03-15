@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Xác nhận yêu cầu thanh toán</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .confirmation-container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 40px;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .success-icon {
+            font-size: 5rem;
+            color: #28a745;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            20%,
+            60%,
+            100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-20px);
+            }
+
+            80% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .confirmation-title {
+            color: #28a745;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .request-details {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            color: #28a745;
+        }
+
+        .next-steps {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/navbar :: navbar" role="navbar"></div>
+
+        <div class="confirmation-container">
+            <!-- Success Icon -->
+            <div class="success-icon">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+
+            <!-- Confirmation Title -->
+            <h1 class="confirmation-title">Đã gửi yêu cầu thành công!</h1>
+
+            <!-- Confirmation Message -->
+            <p class="lead mb-4">
+                Yêu cầu xác nhận thanh toán của bạn đã được gửi đến admin.
+                Vui lòng chờ admin kiểm tra và xác nhận.
+            </p>
+
+            <!-- Request Details -->
+            <div class="request-details">
+                <h5 class="mb-3"><i class="fas fa-info-circle"></i> Thông tin yêu cầu</h5>
+
+                <div class="detail-row">
+                    <span><strong>Mã yêu cầu:</strong></span>
+                    <span th:text="${paymentRequest.id}"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Sản phẩm:</strong></span>
+                    <span th:text="${product.name}"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Số tiền:</strong></span>
+                    <span
+                        th:text="${#numbers.formatDecimal(paymentRequest.winningPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Thời gian gửi:</strong></span>
+                    <span th:text="${#temporals.format(paymentRequest.requestTime, 'dd/MM/yyyy HH:mm:ss')}"></span>
+                </div>
+
+                <div class="detail-row">
+                    <span><strong>Trạng thái:</strong></span>
+                    <span class="badge badge-warning">Đang chờ xử lý</span>
+                </div>
+            </div>
+
+            <!-- Next Steps -->
+            <div class="next-steps">
+                <h6><i class="fas fa-clock"></i> Các bước tiếp theo:</h6>
+                <ul class="text-left mb-0">
+                    <li>Admin sẽ kiểm tra thông tin thanh toán bạn đã cung cấp</li>
+                    <li>Quá trình xử lý thường mất 1-2 giờ trong giờ làm việc</li>
+                    <li>Bạn sẽ nhận được thông báo khi admin đã xác nhận</li>
+                    <li>Sau khi được xác nhận, hãy liên hệ người bán để nhận sản phẩm</li>
+                </ul>
+            </div>
+
+            <!-- Status Check -->
+            <div class="alert alert-info">
+                <h6><i class="fas fa-search"></i> Kiểm tra trạng thái:</h6>
+                <p class="mb-2">
+                    Bạn có thể kiểm tra trạng thái yêu cầu thanh toán bất kỳ lúc nào:
+                </p>
+                <a th:href="@{'/payment/status/' + ${paymentRequest.id}}" class="btn btn-info btn-sm">
+                    <i class="fas fa-eye"></i> Xem trạng thái yêu cầu
+                </a>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-4">
+                <a href="/" class="btn btn-primary btn-lg mr-3">
+                    <i class="fas fa-home"></i> Về trang chủ
+                </a>
+                <a th:href="@{'/auction/' + ${product.id}}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-arrow-left"></i> Về trang đấu giá
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Auto refresh status after 30 seconds
+        setTimeout(function () {
+            if (confirm('Bạn có muốn kiểm tra trạng thái yêu cầu thanh toán không?')) {
+                window.location.href = '/payment/status/' + '[[${paymentRequest.id}]]';
+            }
+        }, 30000);
+    </script>
+</body>
+
+</html>

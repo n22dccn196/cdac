@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Tài sản đã đấu giá thành công</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .purchased-container {
+            padding: 20px;
+        }
+
+        .nav-tabs .nav-link {
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .nav-tabs .nav-link.active {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .tab-content {
+            padding: 20px 0;
+        }
+
+        .asset-card {
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .asset-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .status-paid {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .status-unpaid {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+            animation: pulse-pending 2s infinite;
+        }
+
+        .status-expired {
+            background-color: #e2e3e5;
+            color: #495057;
+        }
+
+        @keyframes pulse-pending {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .price-display {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #dc3545;
+        }
+
+        .action-buttons {
+            margin-top: 15px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-item {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/navbar :: navbar" role="navbar"></div>
+
+        <div class="purchased-container">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-trophy"></i> Tài sản đã đấu giá thành công</h2>
+                <div class="text-muted">
+                    <i class="fas fa-user"></i> Xin chào, <span th:text="${currentUser.name}"></span>
+                </div>
+            </div>
+
+            <!-- Summary Card -->
+            <div class="summary-card">
+                <div class="row">
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="summary-item">
+                            <div class="summary-number" th:text="${totalAssets}">0</div>
+                            <div>Tổng tài sản</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="summary-item">
+                            <div class="summary-number" th:text="${paidCount}">0</div>
+                            <div>Đã thanh toán</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="summary-item">
+                            <div class="summary-number" th:text="${pendingCount}">0</div>
+                            <div>Đợi xác nhận</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="summary-item">
+                            <div class="summary-number" th:text="${unpaidCount}">0</div>
+                            <div>Chưa thanh toán</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="summary-item">
+                            <div class="summary-number" th:text="${expiredCount}">0</div>
+                            <div>Đã hết hạn</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <ul class="nav nav-tabs" id="assetsTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="paid-tab" data-bs-toggle="tab" data-bs-target="#paid"
+                        type="button" role="tab" aria-controls="paid" aria-selected="true">
+                        <i class="fas fa-check-circle"></i> Đã thanh toán
+                        <span class="badge bg-success" th:text="${paidCount}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending"
+                        type="button" role="tab" aria-controls="pending" aria-selected="false">
+                        <i class="fas fa-clock"></i> Đợi xác nhận
+                        <span class="badge bg-warning" th:text="${pendingCount}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="unpaid-tab" data-bs-toggle="tab" data-bs-target="#unpaid" type="button"
+                        role="tab" aria-controls="unpaid" aria-selected="false">
+                        <i class="fas fa-exclamation-triangle"></i> Chưa thanh toán
+                        <span class="badge bg-danger" th:text="${unpaidCount}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="expired-tab" data-bs-toggle="tab" data-bs-target="#expired"
+                        type="button" role="tab" aria-controls="expired" aria-selected="false">
+                        <i class="fas fa-times-circle"></i> Đã hết hạn
+                        <span class="badge bg-secondary" th:text="${expiredCount}">0</span>
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content" id="assetsTabContent">
+
+                <!-- Paid Assets Tab -->
+                <div class="tab-pane fade show active" id="paid" role="tabpanel" aria-labelledby="paid-tab">
+                    <div th:if="${!paidAssets.isEmpty()}">
+                        <div class="row">
+                            <div class="col-lg-6" th:each="asset : ${paidAssets}">
+                                <div class="asset-card">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-4">
+                                                <img th:src="'/static/uploads/' + ${asset.product.image}"
+                                                    class="img-fluid rounded" alt="Product image">
+                                            </div>
+                                            <div class="col-8">
+                                                <h5 th:text="${asset.product.name}"></h5>
+                                                <p class="text-muted mb-2" th:text="${asset.product.description}"></p>
+                                                <div class="mb-2">
+                                                    <span class="status-badge status-paid">
+                                                        <i class="fas fa-check-circle"></i> Đã thanh toán
+                                                    </span>
+                                                </div>
+                                                <div class="price-display"
+                                                    th:text="${#numbers.formatDecimal(asset.winningPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                                </div>
+                                                <small class="text-muted">
+                                                    Thắng đấu giá: <span th:text="${asset.auctionTime}"></span>
+                                                </small>
+                                                <div class="action-buttons">
+                                                    <a th:href="@{'/auction/' + ${asset.product.id}}"
+                                                        class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-eye"></i> Xem chi tiết
+                                                    </a>
+                                                    <a th:href="@{'/payment/status/' + ${asset.paymentRequest.id}}"
+                                                        class="btn btn-success btn-sm">
+                                                        <i class="fas fa-receipt"></i> Xem thanh toán
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${paidAssets.isEmpty()}" class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <h4>Chưa có tài sản đã thanh toán</h4>
+                        <p>Các tài sản đã được admin xác nhận thanh toán sẽ hiển thị tại đây</p>
+                    </div>
+                </div>
+
+                <!-- Pending Assets Tab -->
+                <div class="tab-pane fade" id="pending" role="tabpanel" aria-labelledby="pending-tab">
+                    <div th:if="${!pendingAssets.isEmpty()}">
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-info-circle"></i> Lưu ý:</h6>
+                            <p class="mb-0">Những tài sản này đang chờ admin xác nhận thanh toán. Vui lòng kiên nhẫn chờ
+                                đợi.</p>
+                        </div>
+                        <div class="row">
+                            <div class="col-lg-6" th:each="asset : ${pendingAssets}">
+                                <div class="asset-card">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-4">
+                                                <img th:src="'/static/uploads/' + ${asset.product.image}"
+                                                    class="img-fluid rounded" alt="Product image">
+                                            </div>
+                                            <div class="col-8">
+                                                <h5 th:text="${asset.product.name}"></h5>
+                                                <p class="text-muted mb-2" th:text="${asset.product.description}"></p>
+                                                <div class="mb-2">
+                                                    <span class="status-badge status-pending">
+                                                        <i class="fas fa-clock"></i> Đợi xác nhận
+                                                    </span>
+                                                </div>
+                                                <div class="price-display"
+                                                    th:text="${#numbers.formatDecimal(asset.winningPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                                </div>
+                                                <small class="text-muted">
+                                                    Gửi yêu cầu: <span
+                                                        th:text="${#temporals.format(asset.paymentRequest.requestTime, 'dd/MM/yyyy HH:mm')}"></span>
+                                                </small>
+                                                <div class="action-buttons">
+                                                    <a th:href="@{'/auction/' + ${asset.product.id}}"
+                                                        class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-eye"></i> Xem chi tiết
+                                                    </a>
+                                                    <a th:href="@{'/payment/status/' + ${asset.paymentRequest.id}}"
+                                                        class="btn btn-warning btn-sm">
+                                                        <i class="fas fa-clock"></i> Theo dõi trạng thái
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${pendingAssets.isEmpty()}" class="empty-state">
+                        <i class="fas fa-clock"></i>
+                        <h4>Không có tài sản đang chờ xác nhận</h4>
+                        <p>Các yêu cầu thanh toán đang chờ admin xác nhận sẽ hiển thị tại đây</p>
+                    </div>
+                </div>
+
+                <!-- Unpaid Assets Tab -->
+                <div class="tab-pane fade" id="unpaid" role="tabpanel" aria-labelledby="unpaid-tab">
+                    <div th:if="${!unpaidAssets.isEmpty()}">
+                        <div class="alert alert-danger">
+                            <h6><i class="fas fa-exclamation-triangle"></i> Cần thanh toán:</h6>
+                            <p class="mb-0">Vui lòng hoàn thành thanh toán cho các tài sản này để nhận được sản phẩm.
+                            </p>
+                        </div>
+                        <div class="row">
+                            <div class="col-lg-6" th:each="asset : ${unpaidAssets}">
+                                <div class="asset-card">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-4">
+                                                <img th:src="'/static/uploads/' + ${asset.product.image}"
+                                                    class="img-fluid rounded" alt="Product image">
+                                            </div>
+                                            <div class="col-8">
+                                                <h5 th:text="${asset.product.name}"></h5>
+                                                <p class="text-muted mb-2" th:text="${asset.product.description}"></p>
+                                                <div class="mb-2">
+                                                    <span class="status-badge status-unpaid">
+                                                        <i class="fas fa-exclamation-triangle"></i> Chưa thanh toán
+                                                    </span>
+                                                </div>
+                                                <div class="price-display"
+                                                    th:text="${#numbers.formatDecimal(asset.winningPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                                </div>
+                                                <small class="text-muted">
+                                                    Thắng đấu giá: <span th:text="${asset.auctionTime}"></span>
+                                                </small>
+                                                <div class="action-buttons">
+                                                    <a th:href="@{'/auction/' + ${asset.product.id}}"
+                                                        class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-eye"></i> Xem chi tiết
+                                                    </a>
+                                                    <a th:href="@{'/payment/' + ${asset.product.id}}"
+                                                        class="btn btn-danger btn-sm">
+                                                        <i class="fas fa-credit-card"></i> Thanh toán ngay
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${unpaidAssets.isEmpty()}" class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <h4>Không có tài sản chưa thanh toán</h4>
+                        <p>Tuyệt vời! Bạn đã thanh toán hết tất cả tài sản đã đấu giá</p>
+                    </div>
+                </div>
+
+                <!-- Expired Assets Tab -->
+                <div class="tab-pane fade" id="expired" role="tabpanel" aria-labelledby="expired-tab">
+                    <div th:if="${!expiredAssets.isEmpty()}">
+                        <div class="alert alert-secondary">
+                            <h6><i class="fas fa-info-circle"></i> Thông tin:</h6>
+                            <p class="mb-0">Những tài sản này đã hết hạn thanh toán và được chuyển cho người đấu giá
+                                tiếp theo.
+                                Bạn không thể thanh toán cho những tài sản này nữa.</p>
+                        </div>
+                        <div class="row">
+                            <div class="col-lg-6" th:each="asset : ${expiredAssets}">
+                                <div class="asset-card">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-4">
+                                                <img th:src="'/static/uploads/' + ${asset.product.image}"
+                                                    class="img-fluid rounded" alt="Product image">
+                                            </div>
+                                            <div class="col-8">
+                                                <h5 th:text="${asset.product.name}"></h5>
+                                                <p class="text-muted mb-2" th:text="${asset.product.description}"></p>
+                                                <div class="mb-2">
+                                                    <span class="status-badge status-expired">
+                                                        <i class="fas fa-times-circle"></i> Đã hết hạn
+                                                    </span>
+                                                </div>
+                                                <div class="price-display"
+                                                    th:text="${#numbers.formatDecimal(asset.originalPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">
+                                                </div>
+                                                <small class="text-muted mb-1 d-block">
+                                                    Giá thắng ban đầu: <span
+                                                        th:text="${#numbers.formatDecimal(asset.originalPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></span>
+                                                </small>
+                                                <small class="text-muted mb-1 d-block">
+                                                    Chuyển cho: <strong th:text="${asset.newWinnerName}"></strong>
+                                                    (<span
+                                                        th:text="${#numbers.formatDecimal(asset.newPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></span>)
+                                                </small>
+                                                <small class="text-muted">
+                                                    Thời gian hết hạn: <span
+                                                        th:text="${#temporals.format(asset.transferTime, 'dd/MM/yyyy HH:mm')}"></span>
+                                                </small>
+                                                <div class="mt-2">
+                                                    <small class="text-muted"><em
+                                                            th:text="${asset.transferReason}"></em></small>
+                                                </div>
+                                                <div class="action-buttons">
+                                                    <a th:href="@{'/auction/' + ${asset.product.id}}"
+                                                        class="btn btn-outline-secondary btn-sm">
+                                                        <i class="fas fa-eye"></i> Xem chi tiết
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${expiredAssets.isEmpty()}" class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <h4>Không có tài sản đã hết hạn</h4>
+                        <p>Bạn chưa có tài sản nào bị hết hạn thanh toán</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        $(document).ready(function () {
+            // Auto-refresh pending tab every 30 seconds
+            setInterval(function () {
+                if ($('#pending-tab').hasClass('active')) {
+                    console.log('Auto refreshing pending assets...');
+                    window.location.reload();
+                }
+            }, 30000);
+
+            // Show appropriate tab based on URL hash
+            var hash = window.location.hash;
+            if (hash === '#pending') {
+                $('#pending-tab').tab('show');
+            } else if (hash === '#unpaid') {
+                $('#unpaid-tab').tab('show');
+            } else if (hash === '#expired') {
+                $('#expired-tab').tab('show');
+            } else {
+                $('#paid-tab').tab('show');
+            }
+
+            // Update URL hash when tab changes
+            $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+                var target = $(e.target).attr('data-bs-target');
+                window.location.hash = target;
+            });
+        });
+    </script>
+</body>
+
+</html>

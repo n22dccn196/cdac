@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sản phẩm của tôi</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <div th:if="${_csrf}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+     </div>
+
+    <style>
+        .product-card {
+            transition: transform 0.2s;
+            border: 1px solid #dee2e6;
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .product-image {
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .status-badge {
+            font-size: 0.8em;
+            padding: 0.4em 0.6em;
+        }
+
+        .quick-actions {
+            margin-top: 10px;
+        }
+
+        .quick-actions .btn {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .negotiation-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .product-stats {
+            background: #f8f9fa;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div th:replace="fragments/navbar :: navbar"></div>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-box"></i> Sản phẩm của tôi</h2>
+                    <a href="/client/add_product" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Thêm sản phẩm mới
+                    </a>
+                </div>
+
+                <!-- Alert messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Filter tabs - SỬA: Kiểm tra null trước khi gọi size() -->
+                <ul class="nav nav-tabs mb-4" id="statusTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-filter="all">
+                            <i class="fas fa-list"></i> Tất cả
+                            <span class="badge bg-secondary"
+                                th:text="${myProducts != null ? myProducts.size() : 0}">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-filter="PENDING">
+                            <i class="fas fa-clock"></i> Chờ duyệt
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-filter="COMMISSION_PENDING">
+                            <i class="fas fa-bell"></i> Chờ phản hồi hoa hồng
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-filter="SELLING">
+                            <i class="fas fa-gavel"></i> Đang đấu giá
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-filter="SOLD">
+                            <i class="fas fa-check"></i> Đã bán
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Products grid - SỬA: Kiểm tra null và empty -->
+                <div class="row" id="productsContainer">
+                    <!-- SỬA: Kiểm tra myProducts thay vì products -->
+                    <div th:if="${myProducts == null or myProducts.isEmpty()}" class="col-12">
+                        <div class="text-center py-5">
+                            <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                            <h4>Chưa có sản phẩm nào</h4>
+                            <p class="text-muted">Hãy thêm sản phẩm đầu tiên của bạn!</p>
+                            <a href="/client/add-product" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Thêm sản phẩm
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- SỬA: Chỉ hiển thị khi myProducts không null và không empty -->
+                    <div th:if="${myProducts != null and !myProducts.isEmpty()}" th:each="product : ${myProducts}"
+                        class="col-lg-4 col-md-6 mb-4" th:attr="data-status=${product.status}">
+                        <div class="card product-card h-100">
+                            <img th:src="'/static/uploads/' + ${product.image}" class="card-img-top product-image"
+                                th:alt="${product.name}">
+
+                            <div class="card-body d-flex flex-column">
+                                <!-- Header -->
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0" th:text="${product.name}">Product Name</h5>
+                                    <span class="badge status-badge" th:classappend="'bg-' + ${product.status == 'PENDING' ? 'warning' : 
+                                                                   product.status == 'COMMISSION_PENDING' ? 'info' :
+                                                                   product.status == 'COMMISSION_ACCEPTED' ? 'success' :
+                                                                   product.status == 'COMMISSION_REJECTED' ? 'danger' :
+                                                                   product.status == 'COMMISSION_COUNTER' ? 'warning' :
+                                                                   product.status == 'SELLING' ? 'primary' :
+                                                                   product.status == 'SOLD' ? 'secondary' : 'light'}"
+                                        th:text="${product.status}">Status</span>
+                                </div>
+
+                                <!-- Product info -->
+                                <div class="product-stats">
+                                    <small class="text-muted">
+                                        <i class="fas fa-tag"></i> Giá khởi điểm:
+                                        <strong
+                                            th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">Price</strong>
+                                    </small><br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-layer-group"></i> Danh mục:
+                                        <span th:text="${product.category}">Category</span>
+                                    </small><br>
+                                    <small th:if="${product.commissionPercentage != null}" class="text-muted">
+                                        <i class="fas fa-percentage"></i> Hoa hồng:
+                                        <strong class="text-success"
+                                            th:text="${product.commissionPercentage} + '%'">Commission</strong>
+                                    </small>
+                                </div>
+
+                                <!-- Commission notification - CHỈ 2 NÚT -->
+                                <div th:if="${product.status == 'COMMISSION_PENDING'}" class="negotiation-section">
+                                    <h6 class="text-warning">
+                                        <i class="fas fa-bell"></i> Cần phản hồi hoa hồng
+                                    </h6>
+                                    <p class="small mb-2">
+                                        Admin yêu cầu hoa hồng. Hãy xem chi tiết và phản hồi.
+                                    </p>
+
+                                    <!-- CHỈ 2 NÚT -->
+                                    <div class="quick-actions">
+                                        <button class="btn btn-sm btn-success quick-accept-btn"
+                                            th:data-product-id="${product.id}">
+                                            <i class="fas fa-check"></i> Chấp nhận
+                                        </button>
+                                        <button class="btn btn-sm btn-danger quick-reject-btn"
+                                            th:data-product-id="${product.id}">
+                                            <i class="fas fa-times"></i> Từ chối
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="mt-auto pt-3">
+                                    <div class="d-grid gap-2">
+                                        <a th:href="'/client/product-detail/' + ${product.id}"
+                                            class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye"></i> Xem chi tiết
+                                        </a>
+
+                                        <!-- Additional actions based on status -->
+                                        <div th:if="${product.status == 'SELLING'}" class="btn-group" role="group">
+                                            <a th:href="'/auction/' + ${product.id}" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-gavel"></i> Xem đấu giá
+                                            </a>
+                                            <button class="btn btn-sm btn-warning end-auction-btn"
+                                                th:data-product-id="${product.id}">
+                                                <i class="fas fa-stop"></i> Kết thúc
+                                            </button>
+                                        </div>
+
+                                        <div th:if="${product.status == 'PENDING'}" class="text-center">
+                                            <small class="text-muted">
+                                                <i class="fas fa-hourglass-half"></i> Đang chờ admin duyệt
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal từ chối với options -->
+    <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="rejectModalLabel">
+                        <i class="fas fa-times-circle text-danger"></i> Từ chối hoa hồng
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Bạn đang từ chối yêu cầu hoa hồng.</strong>
+                    </div>
+
+                    <p class="mb-3">Bạn có muốn thương lượng mức hoa hồng khác không?</p>
+
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="button" class="btn btn-warning" onclick="showCounterOfferInModal()">
+                            <i class="fas fa-handshake"></i> Có, tôi muốn đề xuất mức hoa hồng khác
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="finalRejectInModal()">
+                            <i class="fas fa-ban"></i> Không, kết thúc hoàn toàn việc thương lượng
+                        </button>
+                    </div>
+
+                    <!-- Form đề xuất ngược -->
+                    <div id="counterOfferSection" style="display: none;" class="border-top pt-3">
+                        <h6 class="text-warning">
+                            <i class="fas fa-edit"></i> Đề xuất mức hoa hồng của bạn
+                        </h6>
+                        <div class="form-group mb-3">
+                            <label class="form-label">Phần trăm hoa hồng đề xuất (%)</label>
+                            <input type="number" id="modalCounterOffer" class="form-control" min="0" max="100"
+                                step="0.1" placeholder="Ví dụ: 3.5">
+                            <div class="form-text">Nhập số từ 0 đến 100</div>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label class="form-label">Lý do đề xuất</label>
+                            <textarea id="modalNote" class="form-control" rows="3"
+                                placeholder="Nhập lý do tại sao bạn đề xuất mức hoa hồng này..."></textarea>
+                        </div>
+                        <button type="button" class="btn btn-warning" onclick="submitModalCounterOffer()">
+                            <i class="fas fa-paper-plane"></i> Gửi đề xuất
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+
+    <script>
+        // Global variables
+        let currentProductId = null;
+        let rejectModal = null;
+
+        // Initialize when document is ready
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initialize modal
+            const modalElement = document.getElementById('rejectModal');
+            if (modalElement) {
+                rejectModal = new bootstrap.Modal(modalElement);
+            }
+
+            // Setup event listeners
+            setupEventListeners();
+
+            // Setup filter tabs
+            setupFilterTabs();
+
+            // Auto-hide alerts
+            setupAlertAutoHide();
+        });
+
+        function setupEventListeners() {
+            // Handle quick accept buttons
+            document.querySelectorAll('.quick-accept-btn').forEach(function (button) {
+                button.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const productId = this.getAttribute('data-product-id');
+
+                    if (confirm('Bạn có chắc chắn chấp nhận mức hoa hồng này không?\n\nViệc chấp nhận sẽ áp dụng ngay và không thể hoàn tác.')) {
+                        quickRespond(productId, 'ACCEPTED', null, 'Đã chấp nhận mức hoa hồng được đề xuất');
+                    }
+                });
+            });
+
+            // Handle quick reject buttons - show modal
+            document.querySelectorAll('.quick-reject-btn').forEach(function (button) {
+                button.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    currentProductId = this.getAttribute('data-product-id');
+
+                    // Reset modal
+                    resetModal();
+
+                    // Show modal
+                    if (rejectModal) {
+                        rejectModal.show();
+                    }
+                });
+            });
+
+            // Handle end auction buttons
+            document.querySelectorAll('.end-auction-btn').forEach(function (button) {
+                button.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const productId = this.getAttribute('data-product-id');
+
+                    if (confirm('Bạn có chắc chắn muốn kết thúc đấu giá sản phẩm này không?\n\nHành động này không thể hoàn tác.')) {
+                        endAuction(productId);
+                    }
+                });
+            });
+        }
+
+        function setupFilterTabs() {
+            const filterButtons = document.querySelectorAll('[data-filter]');
+            const productCards = document.querySelectorAll('[data-status]');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    const filter = this.getAttribute('data-filter');
+
+                    // Update active tab
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Filter products
+                    productCards.forEach(card => {
+                        if (filter === 'all' || card.getAttribute('data-status') === filter) {
+                            card.style.display = 'block';
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+                });
+            });
+        }
+
+        function setupAlertAutoHide() {
+            const alerts = document.querySelectorAll('.alert-dismissible');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    try {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    } catch (e) {
+                        // Ignore error if alert already closed
+                    }
+                }, 5000);
+            });
+        }
+
+        function resetModal() {
+            const counterOfferSection = document.getElementById('counterOfferSection');
+            const modalCounterOffer = document.getElementById('modalCounterOffer');
+            const modalNote = document.getElementById('modalNote');
+
+            if (counterOfferSection) counterOfferSection.style.display = 'none';
+            if (modalCounterOffer) modalCounterOffer.value = '';
+            if (modalNote) modalNote.value = '';
+        }
+
+        // Hiện form đề xuất ngược trong modal
+        function showCounterOfferInModal() {
+            const counterOfferSection = document.getElementById('counterOfferSection');
+            if (counterOfferSection) {
+                counterOfferSection.style.display = 'block';
+            }
+        }
+
+        // Từ chối cuối cùng trong modal
+        function finalRejectInModal() {
+            if (confirm('Bạn có chắc chắn từ chối và kết thúc hoàn toàn việc thương lượng?\n\nHành động này không thể hoàn tác và sản phẩm sẽ không được bán qua hệ thống.')) {
+                quickRespond(currentProductId, 'REJECTED', null, 'Từ chối và kết thúc thương lượng');
+                if (rejectModal) {
+                    rejectModal.hide();
+                }
+            }
+        }
+
+        // Gửi đề xuất ngược từ modal
+        function submitModalCounterOffer() {
+            const counterOffer = document.getElementById('modalCounterOffer').value;
+            const note = document.getElementById('modalNote').value;
+
+            // Validation
+            if (!counterOffer || isNaN(counterOffer)) {
+                alert('Vui lòng nhập phần trăm hoa hồng hợp lệ!');
+                document.getElementById('modalCounterOffer').focus();
+                return;
+            }
+
+            const counterOfferNum = parseFloat(counterOffer);
+            if (counterOfferNum < 0 || counterOfferNum > 100) {
+                alert('Phần trăm hoa hồng phải từ 0 đến 100!');
+                document.getElementById('modalCounterOffer').focus();
+                return;
+            }
+
+            if (!note || note.trim().length < 10) {
+                alert('Vui lòng nhập lý do đề xuất (ít nhất 10 ký tự)!');
+                document.getElementById('modalNote').focus();
+                return;
+            }
+
+            if (confirm(`Bạn có chắc chắn đề xuất mức hoa hồng ${counterOffer}% không?\n\nLý do: ${note}`)) {
+                quickRespond(currentProductId, 'COUNTER_OFFER', counterOffer, note);
+                if (rejectModal) {
+                    rejectModal.hide();
+                }
+            }
+        }
+
+        // Function quickRespond - gửi phản hồi nhanh
+        function quickRespond(productId, responseStatus, counterOfferPercentage = null, sellerResponse = null) {
+            const token = $("meta[name='_csrf']").attr("content");
+            const header = $("meta[name='_csrf_header']").attr("content");
+
+            if (!token) {
+                alert('Lỗi bảo mật: Không tìm thấy CSRF token. Vui lòng refresh trang.');
+                return;
+            }
+
+            const data = {
+                responseStatus: responseStatus,
+                sellerResponse: sellerResponse || ''
+            };
+
+            if (counterOfferPercentage) {
+                data.counterOfferPercentage = counterOfferPercentage;
+            }
+
+            // Disable relevant buttons
+            const buttons = document.querySelectorAll(`[data-product-id="${productId}"]`);
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+            });
+
+            $.ajax({
+                url: "/client/respond_commission/" + productId,
+                method: "POST",
+                data: data,
+                beforeSend: function (xhr) {
+                    xhr.setRequestHeader(header, token);
+                },
+                success: function (response) {
+                    // Check if response is HTML (redirect) or JSON
+                    try {
+                        const jsonResponse = typeof response === 'string' ? JSON.parse(response) : response;
+                        if (jsonResponse.success) {
+                            alert('Thành công! ' + jsonResponse.message);
+                        } else {
+                            alert('Lỗi: ' + jsonResponse.message);
+                        }
+                    } catch (e) {
+                        // Response is HTML (successful redirect)
+                        alert('Phản hồi đã được gửi thành công!');
+                    }
+
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 1000);
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX Error:', xhr, status, error);
+                    alert('Có lỗi xảy ra: ' + (xhr.responseText || error));
+
+                    // Re-enable buttons
+                    buttons.forEach(btn => {
+                        btn.disabled = false;
+                        btn.innerHTML = btn.classList.contains('quick-accept-btn') ?
+                            '<i class="fas fa-check"></i> Chấp nhận' :
+                            '<i class="fas fa-times"></i> Từ chối';
+                    });
+                }
+            });
+        }
+
+        // Function endAuction - kết thúc đấu giá
+        function endAuction(productId) {
+            const token = $("meta[name='_csrf']").attr("content");
+            const header = $("meta[name='_csrf_header']").attr("content");
+
+            const button = document.querySelector(`[data-product-id="${productId}"].end-auction-btn`);
+            if (button) {
+                button.disabled = true;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+            }
+
+            $.ajax({
+                url: "/api/product/end",
+                method: "POST",
+                data: {
+                    product_id: productId
+                },
+                beforeSend: function (xhr) {
+                    xhr.setRequestHeader(header, token);
+                },
+                success: function (response) {
+                    alert('Đã kết thúc đấu giá thành công!');
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 1000);
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error ending auction:', xhr, status, error);
+                    alert('Có lỗi xảy ra khi kết thúc đấu giá: ' + (xhr.responseText || error));
+
+                    // Re-enable button
+                    if (button) {
+                        button.disabled = false;
+                        button.innerHTML = '<i class="fas fa-stop"></i> Kết thúc';
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

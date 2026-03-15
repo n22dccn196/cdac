@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+>
+<head>
+    <meta charset="UTF-8">
+    <title>Đấu giá viên</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+<div th:if="${_csrf}">
+<div th:if="${_csrf}">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    </div>    </div>    <!-- default header name is X-CSRF-TOKEN -->
+    <div th:if="${_csrf}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+     </div>
+</head>
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/employee_navbar :: navbar" role="navbar"></div>
+
+        <div class="container">
+            <!-- PAGE CONTENT-->
+            <div class="page-content--bgf7">
+                <!-- WELCOME-->
+                <section class="welcome p-t-10">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-md-12"
+                                style="text-align: center; margin-top: 20px;">
+                                <h1 class="title-4">- Quản lý tài sản -
+                                </h1>
+                                <hr class="line-seprate">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <!-- END WELCOME-->
+
+                <!-- DATA TABLE-->
+                <section class="p-t-20">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <!-- DATA TABLE -->
+                                <h3 class="title-5 m-b-35">Tài sản</h3>
+                                <div class="table-data__tool">
+
+                                </div>
+                                <div
+                                    class="table-responsive table-responsive-data2">
+                                    <input type="hidden"
+                                            name="${_csrf.parameterName}"
+                                            value="${_csrf.token}"/>
+                                    <table class="table table-striped table-bordered table-hover">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Tên tài sản</th>
+                                                <th>Ngưởi bán</th>
+                                                <th>Phân loại</th>
+                                                <th>Giá khởi điểm</th>
+                                                <th>Trạng thái</th>
+                                                <th>Chi tiết</th>
+                                                <th>Hành động</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        
+                                            <tr class="tr-shadow" th:each="product:${products}">
+                                                <td th:text="${product.id}"></td>
+                                                <td th:text="${product.name}"></td>
+                                                <td th:text="${product.name}"></td>
+                                                <td th:text="${product.category}"></td>
+                                                <td th:text="${#numbers.formatDecimal(product.start_price, 0, 'COMMA', 0, 'POINT')}"></td>
+                                                <td th:id = "${product.id}+__status" th:text="${product.status}"></td>
+                                                <td>
+                                                    <span>
+                                                        <a style="text-decoration: none;" th:href="@{/employee/product_detail/{id}(id=${product.id})}">
+                                                            <button class="btn btn-success btn-sm">
+                                                                Chi tiết
+                                                            </button>
+                                                        </a>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span th:if="${product.status == 'PENDING'}" th:id = "${product.id}+__action">
+                                                        <button type="button" class="btn btn-success" th:attr="data-productId=${product.id}" onclick="approveProduct(this.getAttribute('data-productId'))">Approve</button>
+                                                        <button type="button" class="btn btn-warning" th:attr="data-productId=${product.id}" onclick="rejectProduct(this.getAttribute('data-productId'))">Reject</button>
+                                                    </span>
+                                                    <span th:if="${product.status == 'SELLING'}" th:id = "${product.id}+__action2">
+                                                        <button type="button" class="btn btn-danger" th:attr="data-productId=${product.id}" onclick="endProduct(this.getAttribute('data-productId'))">End</button>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                            <tr class="spacer">
+                                                
+                                            </tr>                                    
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <!-- END DATA TABLE -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <!-- END DATA TABLE-->
+                </ul>
+                <!--END Pagination-->
+            </div>
+        </div>
+
+    </section>
+
+    
+</body>
+
+<script>
+    $(function () {
+        var token = $("meta[name='_csrf']").attr("content");
+        var header = $("meta[name='_csrf_header']").attr("content");
+        $(document).ajaxSend(function(e, xhr, options) {
+          xhr.setRequestHeader(header, token);
+        });
+      });
+    
+    function approveProduct(productId) {
+        if (productId != "") {
+            $.ajax({
+                url: "/api/product/approve",
+                method: "POST",
+                data: { product_id: productId },
+                success: function(res) {
+
+                    console.log(res)
+
+                    let productStatus = '#' + productId + '__status'; 
+                    let productAction = '#' + productId + '__action';
+
+                    $(productStatus).html(`<td>PROCESSING</td>`) ;
+                    $(productAction).html("")
+                },
+                error: function(res) {
+                    console.log(res)
+                }
+            });
+        }
+    }
+
+    function rejectProduct(productId) {
+        $.ajax({
+            url: "/api/product/reject",
+            method: "POST",
+            data: { product_id: productId },
+            success: function(res) {
+                let productStatus = '#' + productId + '__status'; 
+                let productAction = '#' + productId + '__action';
+                console.log(productId)
+
+                $(productStatus).html(`<td>REJECT</td>`) ;
+                $(productAction).html("")
+            },
+            error: function(res){
+                console.log(res)
+            }
+        });
+    }
+
+    function endProduct(productId) {
+        console.log(productId)
+        $.ajax({
+            url: "/api/product/end",
+            method: "POST",
+            data: { product_id: productId },
+            success: function(res) {
+                let productStatus = '#' + productId + '__status'; 
+                let productAction = '#' + productId + '__action2';
+                console.log(productId)
+
+                $(productStatus).html(`<td>SOLD</td>`) ;
+                $(productAction).html("")
+            },
+            error: function(res){
+                console.log(res)
+            }
+        });
+    }
+</script>
+</html>

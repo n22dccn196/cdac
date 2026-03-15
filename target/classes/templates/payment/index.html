@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Thanh toán đấu giá</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .payment-container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .success-header {
+            text-align: center;
+            color: #28a745;
+            margin-bottom: 30px;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: #28a745;
+            margin-bottom: 20px;
+        }
+
+        .product-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .payment-info {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #2196f3;
+            margin-bottom: 30px;
+        }
+
+        .payment-confirmation {
+            background: #f1f8e9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #4caf50;
+        }
+
+        .payment-detail {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .payment-detail:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #dc3545;
+        }
+
+        .copy-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .copy-btn:hover {
+            background: #0056b3;
+        }
+
+        .instruction {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .payment-option {
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .payment-option:hover {
+            border-color: #007bff;
+            box-shadow: 0 4px 15px rgba(0, 123, 255, 0.2);
+        }
+
+        .momo-option:hover {
+            border-color: #d63384;
+            box-shadow: 0 4px 15px rgba(214, 51, 132, 0.2);
+        }
+
+        .payment-option-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #dee2e6;
+            background: #f8f9fa;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .payment-option-body {
+            padding: 20px;
+        }
+
+        .payment-logo {
+            width: 50px;
+            height: 50px;
+            margin-bottom: 10px;
+        }
+
+        .payment-icon {
+            font-size: 3rem;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/navbar :: navbar" role="navbar"></div>
+
+        <div class="payment-container">
+            <!-- Success Header -->
+            <div class="success-header">
+                <div class="success-icon">✓</div>
+                <h1>Chúc mừng! Bạn đã đấu giá thành công</h1>
+                <p class="lead">Hãy thực hiện thanh toán để hoàn tất giao dịch</p>
+            </div>
+
+            <!-- Product Information -->
+            <div class="product-info">
+                <h3>Thông tin sản phẩm đấu giá</h3>
+                <div class="row">
+                    <div class="col-md-4">
+                        <img th:src="'/static/uploads/'+ ${product.image}" class="img-fluid rounded"
+                            alt="Product image">
+                    </div>
+                    <div class="col-md-8">
+                        <h4 th:text="${product.name}"></h4>
+                        <p><strong>Phân loại:</strong> <span th:text="${product.category}"></span></p>
+                        <p><strong>Mô tả:</strong> <span th:text="${product.description}"></span></p>
+                        <p><strong>Người bán:</strong> <span th:text="${product.seller.name}"></span></p>
+                        <p><strong>Thời gian thắng:</strong> <span th:text="${winnerAuction.time}"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Information -->
+            <div class="payment-info">
+                <h3 style="color: #1976d2; margin-bottom: 20px;">Thông tin thanh toán</h3>
+
+                <div class="payment-detail">
+                    <span><strong>Tên tài khoản:</strong></span>
+                    <span>
+                        <span th:text="${bankAccountName}"></span>
+                        <button class="copy-btn ml-2" onclick="copyToClipboard('admin')">Copy</button>
+                    </span>
+                </div>
+
+                <div class="payment-detail">
+                    <span><strong>Ngân hàng:</strong></span>
+                    <span>
+                        <span th:text="${bankName}"></span>
+                        <button class="copy-btn ml-2" onclick="copyToClipboard('ptit')">Copy</button>
+                    </span>
+                </div>
+
+                <div class="payment-detail">
+                    <span><strong>Số tài khoản:</strong></span>
+                    <span>
+                        <span th:text="${bankAccountNumber}"></span>
+                        <button class="copy-btn ml-2" onclick="copyToClipboard('111111111')">Copy</button>
+                    </span>
+                </div>
+
+                <div class="payment-detail">
+                    <span><strong>Số tiền cần thanh toán:</strong></span>
+                    <span style="color: #dc3545;">
+                        <span th:text="${#numbers.formatDecimal(winningPrice, 0, 'COMMA', 0, 'POINT')}"></span> VNĐ
+                        <button class="copy-btn ml-2"
+                            th:onclick="'copyToClipboard(\'' + ${winningPrice} + '\')'">Copy</button>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Payment Options -->
+            <div class="payment-confirmation">
+                <h4 class="text-center mb-4" style="color: #4caf50;">
+                    <i class="fas fa-credit-card"></i> Chọn phương thức thanh toán
+                </h4>
+
+                <div class="row">
+                    <!-- MoMo Payment Option -->
+                    <div class="col-md-6 mb-4">
+                        <div class="payment-option momo-option">
+                            <div class="payment-option-header">
+                                <img src="https://cdn.haitrieu.com/wp-content/uploads/2022/10/Icon-MoMo-Square.png"
+                                    alt="MoMo" class="payment-logo">
+                                <h5>Thanh toán MoMo</h5>
+                                <span class="badge bg-success">Tự động xác nhận</span>
+                            </div>
+                            <div class="payment-option-body">
+                                <p><i class="fas fa-check text-success"></i> Thanh toán ngay lập tức</p>
+                                <p><i class="fas fa-check text-success"></i> Không cần admin xác nhận</p>
+                                <p><i class="fas fa-check text-success"></i> An toàn & bảo mật</p>
+
+                                <form action="/payment/momo/create" method="POST">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <input type="hidden" name="product_id" th:value="${product.id}">
+                                    <input type="hidden" name="winning_price"
+                                        th:value="${#numbers.formatDecimal(winningPrice, 0, 'NONE', 0, 'POINT')}">
+                                    <input type="hidden" name="full_name" th:value="${currentUser.name}">
+
+                                    <button type="submit" class="btn btn-danger btn-lg w-100">
+                                        <i class="fab fa-apple-pay"></i> Thanh toán với MoMo
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Manual Payment Option -->
+                    <div class="col-md-6 mb-4">
+                        <div class="payment-option manual-option">
+                            <div class="payment-option-header">
+                                <i class="fas fa-university payment-icon"></i>
+                                <h5>Chuyển khoản ngân hàng</h5>
+                                <span class="badge bg-warning">Cần admin xác nhận</span>
+                            </div>
+                            <div class="payment-option-body">
+                                <p><i class="fas fa-info text-info"></i> Chuyển khoản thủ công</p>
+                                <p><i class="fas fa-info text-info"></i> Cần admin kiểm tra & xác nhận</p>
+                                <p><i class="fas fa-info text-info"></i> Thời gian xử lý 1-3 ngày</p>
+
+                                <button type="button" class="btn btn-primary btn-lg w-100"
+                                    onclick="showManualPayment()">
+                                    <i class="fas fa-money-bill-transfer"></i> Chuyển khoản ngân hàng
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Payment Form (Hidden by default) -->
+                <div id="manual-payment-form" style="display: none;" class="mt-4">
+                    <div class="alert alert-info mb-4">
+                        <h6><i class="fas fa-info-circle"></i> Hướng dẫn chuyển khoản:</h6>
+                        <ol class="mb-0">
+                            <li>Thực hiện chuyển khoản với đúng số tiền và thông tin tài khoản ở trên</li>
+                            <li>Điền thông tin chi tiết về giao dịch vào ô bên dưới</li>
+                            <li>Nhấn "Gửi yêu cầu xác nhận" để admin kiểm tra</li>
+                            <li>Chờ admin xác nhận thanh toán thành công</li>
+                        </ol>
+                    </div>
+
+                    <form action="/payment/confirm" method="POST">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="product_id" th:value="${product.id}">
+                        <input type="hidden" name="winning_price" th:value="${winningPrice}">
+
+                        <div class="form-group mb-3">
+                            <label for="payment_note"><strong>Thông tin chi tiết về việc thanh toán:</strong></label>
+                            <textarea class="form-control" id="payment_note" name="payment_note" rows="4" placeholder="Ví dụ: 
+- Đã chuyển khoản vào lúc 14:30 ngày 15/01/2024
+- Số tiền: 1,000,000 VNĐ  
+- Mã giao dịch/Số reference: ABC123456
+- Ngân hàng chuyển: Vietcombank
+- Tên người chuyển: Nguyễn Văn A
+- Ghi chú chuyển khoản: Thanh toan dau gia [tên sản phẩm]" required></textarea>
+                            <small class="form-text text-muted">
+                                <strong>Vui lòng cung cấp thông tin đầy đủ và chính xác để admin có thể xác minh thanh
+                                    toán.</strong>
+                            </small>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-success btn-lg" style="width: 100%; padding: 15px;">
+                                <i class="fas fa-paper-plane"></i> Gửi yêu cầu xác nhận thanh toán
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            <div class="alert alert-warning mt-3">
+                <h6><i class="fas fa-phone"></i> Thông tin liên hệ người bán:</h6>
+                <p><strong>Tên:</strong> <span th:text="${product.seller.name}"></span></p>
+                <p><strong>Địa chỉ xem sản phẩm:</strong> <span th:text="${product.address}"></span></p>
+                <p class="mb-0"><em>Sau khi admin xác nhận thanh toán, vui lòng liên hệ trực tiếp với người bán để thỏa
+                        thuận về việc nhận sản phẩm</em></p>
+            </div>
+
+            <!-- Back Button -->
+            <div class="back-btn">
+                <a th:href="@{'/auction/' + ${product.id}}" class="btn btn-secondary mr-3">
+                    <i class="fas fa-arrow-left"></i> Quay lại trang đấu giá
+                </a>
+                <a href="/" class="btn btn-primary">
+                    <i class="fas fa-home"></i> Về trang chủ
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function () {
+                showCopySuccess();
+            }, function (err) {
+                console.error('Không thể copy: ', err);
+                fallbackCopyTextToClipboard(text);
+            });
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                var successful = document.execCommand('copy');
+                if (successful) {
+                    showCopySuccess();
+                }
+            } catch (err) {
+                console.error('Fallback: Không thể copy: ', err);
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        function showCopySuccess() {
+            var toast = document.createElement('div');
+            toast.innerHTML = 'Đã copy thành công!';
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #28a745;
+                color: white;
+                padding: 10px 20px;
+                border-radius: 5px;
+                z-index: 9999;
+                font-weight: bold;
+            `;
+
+            document.body.appendChild(toast);
+
+            setTimeout(function () {
+                document.body.removeChild(toast);
+            }, 2000);
+        }
+
+        function showManualPayment() {
+            document.getElementById('manual-payment-form').style.display = 'block';
+            document.querySelector('.manual-option button').style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>

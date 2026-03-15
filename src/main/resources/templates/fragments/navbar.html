@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Navbar</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+</head>
+
+<body>
+    <section th:fragment="navbar">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/">Đấu giá trực tuyến</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse d-flex justify-content-between" id="navbarSupportedContent">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link " href="/">Tài sản đấu giá</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Giới thiệu</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Liên hệ</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0" sec:authorize="isAuthenticated()">
+                        <li class="nav-item" sec:authorize="hasRole('ROLE_CLIENT')">
+                            <a class="nav-link" href="/client/add_product">Thêm tài sản</a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('ROLE_CLIENT')">
+                            <a class="nav-link" href="/client/my-products">
+                                <i class="fas fa-boxes"></i> Sản phẩm của tôi
+                            </a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('ROLE_CLIENT')">
+                            <a class="nav-link" href="/client/purchased-assets">
+                                <i class="fas fa-trophy"></i> Tài sản đã mua
+                            </a>
+                        </li>
+                        <li class="nav-item" sec:authorize="!hasRole('ROLE_ADMIN')">
+                            <a class="nav-link" href="/profile">Cá nhân</a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('ROLE_ADMIN')">
+                            <a class="nav-link" href="/admin/accounts">Trang ADMIN</a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('ROLE_EMPLOYEE')">
+                            <a class="nav-link" href="/employee/products">Trang nhân viên</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/logout">Đăng xuất</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0" sec:authorize="!isAuthenticated()">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/login">Đăng nhập</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/register">Đăng ký</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </section>
+</body>
+
+</html>

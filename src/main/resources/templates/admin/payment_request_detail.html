@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết yêu cầu thanh toán - Admin</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <script src="/static/js/bootstrap.min.js"></script>
+    <script src="/static/js/jquery-3.7.1.js"></script>
+    <style>
+        .detail-container {
+            padding: 20px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .status-badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .status-confirmed {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .status-rejected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .action-form {
+            background: #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .payment-proof {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            white-space: pre-line;
+        }
+
+        .admin-note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <section id="header" xmlns:th="http://www.thymeleaf.org">
+        <div th:replace="fragments/admin_navbar :: navbar" role="navbar"></div>
+
+        <div class="detail-container">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-file-invoice-dollar"></i> Chi tiết yêu cầu thanh toán</h2>
+                <a href="/admin/payment-requests" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Quay lại
+                </a>
+            </div>
+
+            <div class="row">
+                <!-- Left Column - Request Info -->
+                <div class="col-lg-8">
+                    <!-- Request Status -->
+                    <div class="info-card">
+                        <h4>Trạng thái yêu cầu</h4>
+                        <div class="d-flex align-items-center">
+                            <span th:if="${paymentRequest.paymentStatus.name() == 'PENDING'}"
+                                class="status-badge status-pending">
+                                <i class="fas fa-clock"></i> Đang chờ xử lý
+                            </span>
+                            <span th:if="${paymentRequest.paymentStatus.name() == 'CONFIRMED'}"
+                                class="status-badge status-confirmed">
+                                <i class="fas fa-check-circle"></i> Đã xác nhận thanh toán
+                            </span>
+                            <span th:if="${paymentRequest.paymentStatus.name() == 'REJECTED'}"
+                                class="status-badge status-rejected">
+                                <i class="fas fa-times-circle"></i> Đã từ chối
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Request Information -->
+                    <div class="info-card">
+                        <h4>Thông tin yêu cầu</h4>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Mã yêu cầu:</strong></td>
+                                <td th:text="${paymentRequest.id}"></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Thời gian gửi:</strong></td>
+                                <td th:text="${#temporals.format(paymentRequest.requestTime, 'dd/MM/yyyy HH:mm:ss')}">
+                                </td>
+                            </tr>
+                            <tr th:if="${paymentRequest.processedTime != null}">
+                                <td><strong>Thời gian xử lý:</strong></td>
+                                <td th:text="${#temporals.format(paymentRequest.processedTime, 'dd/MM/yyyy HH:mm:ss')}">
+                                </td>
+                            </tr>
+                            <tr th:if="${paymentRequest.processedBy != null}">
+                                <td><strong>Xử lý bởi:</strong></td>
+                                <td th:text="${paymentRequest.processedBy.name}"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Product Information -->
+                    <div class="info-card">
+                        <h4>Thông tin sản phẩm</h4>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <img th:src="'/static/uploads/' + ${paymentRequest.product.image}"
+                                    class="img-fluid rounded" alt="Product image">
+                            </div>
+                            <div class="col-md-8">
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <td><strong>Tên sản phẩm:</strong></td>
+                                        <td th:text="${paymentRequest.product.name}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Mã sản phẩm:</strong></td>
+                                        <td th:text="${paymentRequest.product.id}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Phân loại:</strong></td>
+                                        <td th:text="${paymentRequest.product.category}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Người bán:</strong></td>
+                                        <td th:text="${paymentRequest.product.seller.name}"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Số tiền thắng:</strong></td>
+                                        <td>
+                                            <strong style="color: #dc3545; font-size: 1.2rem;"
+                                                th:text="${#numbers.formatDecimal(paymentRequest.winningPrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'"></strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Winner Information -->
+                    <div class="info-card">
+                        <h4>Thông tin người thắng</h4>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Tên:</strong></td>
+                                <td th:text="${paymentRequest.winner.name}"></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td th:text="${paymentRequest.winner.email}"></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Số điện thoại:</strong></td>
+                                <td th:text="${paymentRequest.winner.phone}"></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Địa chỉ:</strong></td>
+                                <td th:text="${paymentRequest.winner.address}"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Payment Proof -->
+                    <div class="info-card" th:if="${paymentRequest.paymentProofNote != null}">
+                        <h4>Thông tin thanh toán từ người dùng</h4>
+                        <div class="payment-proof" th:text="${paymentRequest.paymentProofNote}"></div>
+                    </div>
+
+                    <!-- Admin Note -->
+                    <div class="info-card" th:if="${paymentRequest.adminNote != null}">
+                        <h4>Ghi chú từ admin</h4>
+                        <div class="admin-note" th:text="${paymentRequest.adminNote}"></div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Actions -->
+                <div class="col-lg-4">
+                    <!-- Quick Actions -->
+                    <div class="action-form" th:if="${paymentRequest.paymentStatus.name() == 'PENDING'}">
+                        <h5>Xử lý yêu cầu</h5>
+
+                        <!-- Approve Form -->
+                        <form th:action="@{'/admin/payment-requests/' + ${paymentRequest.id} + '/approve'}"
+                            method="POST" class="mb-3">
+                            <div class="form-group">
+                                <label for="approveNote">Ghi chú xác nhận:</label>
+                                <textarea class="form-control" id="approveNote" name="adminNote" rows="3"
+                                    placeholder="Ví dụ: Đã kiểm tra và xác nhận thanh toán thành công qua chuyển khoản ngân hàng vào lúc 14:30..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-block"
+                                onclick="return confirm('Bạn có chắc chắn muốn XÁC NHẬN yêu cầu thanh toán này?')">
+                                <i class="fas fa-check"></i> Xác nhận thanh toán
+                            </button>
+                        </form>
+
+                        <hr>
+
+                        <!-- Reject Form -->
+                        <form th:action="@{'/admin/payment-requests/' + ${paymentRequest.id} + '/reject'}"
+                            method="POST">
+                            <div class="form-group">
+                                <label for="rejectNote">Lý do từ chối:</label>
+                                <textarea class="form-control" id="rejectNote" name="adminNote" rows="3"
+                                    placeholder="Ví dụ: Không tìm thấy giao dịch chuyển khoản tương ứng. Vui lòng kiểm tra lại thông tin..."
+                                    required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-danger btn-block"
+                                onclick="return confirm('Bạn có chắc chắn muốn TỪ CHỐI yêu cầu thanh toán này?')">
+                                <i class="fas fa-times"></i> Từ chối yêu cầu
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Already Processed -->
+                    <div class="alert alert-info" th:if="${paymentRequest.paymentStatus.name() != 'PENDING'}">
+                        <h6><i class="fas fa-info-circle"></i> Đã xử lý</h6>
+                        <p class="mb-0">Yêu cầu này đã được xử lý và không thể thay đổi.</p>
+                    </div>
+
+                    <!-- Helper Information -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6><i class="fas fa-lightbulb"></i> Hướng dẫn kiểm tra</h6>
+                        </div>
+                        <div class="card-body">
+                            <small>
+                                <strong>Cần kiểm tra:</strong>
+                                <ul class="mb-0">
+                                    <li>Thông tin chuyển khoản từ người dùng</li>
+                                    <li>Số tiền chính xác</li>
+                                    <li>Thời gian giao dịch</li>
+                                    <li>Mã giao dịch (nếu có)</li>
+                                    <li>Tên người chuyển</li>
+                                </ul>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+
+</html>
